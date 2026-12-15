@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Host Community Development Forum//HCDT Conference 2027//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:hcdt-conference-2027@hcdf.ng
+DTSTAMP:20261215T000000Z
+DTSTART:20270406T080000
+DTEND:20270408T203000
+SUMMARY:Host Communities Development Conference 2027
+DESCRIPTION:From Promise to Prosperity - plenaries, technical papers, roundtables and the Gala and Awards Night.
+LOCATION:Abuja Continental Hotel, Wuse Zone 4, Abuja, Nigeria
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR
