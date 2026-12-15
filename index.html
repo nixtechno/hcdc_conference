@@ -415,11 +415,27 @@
     .quick-row span { color: #7a827e; font-size: .7rem; font-weight: 700; }
     .quick-row strong { font-size: .78rem; line-height: 1.4; text-align: right; }
     .purpose-card {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
       min-height: 215px;
       padding: 25px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+    }
+    /* Ghost of the HCDC logo mark, bleeding off the top-right corner. */
+    .purpose-card::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: -58px;
+      right: -58px;
+      width: 270px;
+      height: 270px;
+      background: url("assets/favicon.svg?v=hcdc") center / contain no-repeat;
+      opacity: .08;
+      pointer-events: none;
     }
     .purpose-card small { color: var(--green); font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
     .purpose-card p { margin: 20px 0; font-size: 1rem; line-height: 1.58; }
