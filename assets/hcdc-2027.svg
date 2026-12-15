@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="92 62 1406 414">
+  <title>HCDC 2027 — Host Communities Development Conference</title>
+  <g fill="#00472f">
+    <circle cx="328" cy="108" r="42"/>
+    <path d="M289 150C320 177 370 166 382 128Q464 157 482 252L472 250C412 177 274 185 247 278Q223 207 289 150Z"/>
+  </g>
+  <g fill="#eb701e">
+    <circle cx="138" cy="236" r="41.5"/>
+    <path d="M165 187Q204 132 272 119L278 136C206 186 204 296 277 343Q209 351 157 289C205 271 209 210 165 187Z"/>
+  </g>
+  <g fill="#007c4b">
+    <circle cx="272" cy="431" r="41.5"/>
+    <path d="M129 291L137 292C188 376 320 391 369 295Q401 374 328 432C328 357 215 352 214 435Q139 396 129 291Z"/>
+  </g>
+  <g fill="#b88a2c">
+    <circle cx="465" cy="303" r="40"/>
+    <path d="M323 226Q393 203 448 251C390 271 399 355 468 357Q425 449 326 456C419 405 422 263 323 226Z"/>
+  </g>
+  <path d="M532 121V434" stroke="#00472f" stroke-width="8"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="bold">
+    <g font-size="169" stroke-width="6" fill="#003d2a" stroke="#003d2a">
+      <text x="568" y="251" textLength="477" lengthAdjust="spacingAndGlyphs">HCDC</text>
+      <text x="1060" y="251" textLength="425" lengthAdjust="spacingAndGlyphs" fill="#b88a2c" stroke="#b88a2c">2027</text>
+    </g>
+    <g font-size="60" fill="#12362c" stroke="#12362c" stroke-width="1.8" letter-spacing="2">
+      <text x="575" y="323" textLength="658" lengthAdjust="spacingAndGlyphs">HOST COMMUNITIES</text>
+      <text x="575" y="389" textLength="922" lengthAdjust="spacingAndGlyphs">DEVELOPMENT CONFERENCE</text>
+    </g>
+  </g>
+  <path d="M578 421H1494" stroke="#b88a2c" stroke-width="9"/>
+</svg>
