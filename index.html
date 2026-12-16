@@ -190,6 +190,20 @@
       line-height: 1.55;
       font-weight: 500;
     }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 16px auto 0;
+      color: rgba(255,255,255,.86);
+      font-size: .86rem;
+      font-weight: 700;
+    }
+    .hero-meta-icon { width: 22px; height: 22px; flex: none; display: grid; place-items: center; color: var(--gold); }
+    .hero-meta-icon svg { width: 20px; height: 20px; }
+    .hero-meta strong { color: var(--white); font-weight: 800; }
+    .hero-meta-separator { margin: 0 7px; color: var(--gold); }
     .actions {
       display: flex;
       align-items: center;
@@ -528,10 +542,9 @@
       right: 24px;
       bottom: 24px;
       min-height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
+      display: grid;
+      align-content: center;
+      gap: 6px;
       padding: 18px 22px;
       border: 1px solid rgba(255,255,255,.72);
       border-radius: 18px;
@@ -844,8 +857,9 @@
     .motion-ready .headline-light { animation-delay: .34s; }
     .motion-ready .headline-gold { animation-delay: .46s; }
     .motion-ready .intro { animation: hero-up .75s ease .58s both; }
-    .motion-ready .actions { animation: hero-up .75s ease .68s both; }
-    .motion-ready .event-bar { animation: bar-rise .85s cubic-bezier(.18,.8,.22,1) .76s both; }
+    .motion-ready .hero-meta { animation: hero-up .75s ease .64s both; }
+    .motion-ready .actions { animation: hero-up .75s ease .72s both; }
+    .motion-ready .event-bar { animation: bar-rise .85s cubic-bezier(.18,.8,.22,1) .8s both; }
     .motion-ready .play-toggle { animation: control-pop .62s cubic-bezier(.2,.85,.3,1.2) .88s both; }
 
     .motion-ready [data-reveal] {
@@ -924,6 +938,10 @@
         line-height: .93;
       }
       .intro { max-width: 345px; font-size: .9rem; line-height: 1.45; }
+      .hero-meta { max-width: 330px; gap: 7px; margin-top: 13px; font-size: .76rem; line-height: 1.35; }
+      .hero-meta-icon { width: 19px; height: 19px; }
+      .hero-meta-icon svg { width: 18px; height: 18px; }
+      .hero-meta-separator { margin: 0 4px; }
       .actions { margin-top: 18px; }
       .button { min-height: 48px; padding: 0 17px; }
       .event-bar {
@@ -1008,6 +1026,7 @@
       .motion-ready .eyebrow,
       .motion-ready .headline-line,
       .motion-ready .intro,
+      .motion-ready .hero-meta,
       .motion-ready .actions,
       .motion-ready .event-bar,
       .motion-ready .play-toggle,
@@ -1045,6 +1064,10 @@
         <div class="eyebrow">Host Communities Development Conference · 2027</div>
         <h1 id="hero-title"><span class="headline-line headline-light">From Promise to</span> <span class="headline-line headline-gold">Prosperity</span></h1>
         <p class="intro">Celebrating HCDTs under the Petroleum Industry Act—and shaping a practical, inclusive road ahead for host communities.</p>
+        <div class="hero-meta" role="group" aria-label="Conference date and venue">
+          <span class="hero-meta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3.75 8.25h16.5M5.25 4.5h13.5a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5V6a1.5 1.5 0 0 1 1.5-1.5Z"/></svg></span>
+          <span><strong>6–8 April 2027</strong><span class="hero-meta-separator">·</span>Abuja Continental Hotel</span>
+        </div>
         <div class="actions">
           <a class="button primary" href="assets/conference-programme.pdf">View programme</a>
           <a class="button" href="#about">Explore the event</a>
@@ -1071,17 +1094,58 @@
       </div>
     </section>
 
-    <section class="why-section" id="about" aria-labelledby="why-title">
+    <section class="conference-story" id="about" aria-labelledby="story-title">
+      <div class="story-wrap">
+        <div class="story-grid">
+          <article class="story-intro">
+            <span class="section-label from-left" data-reveal style="--delay:.02s">Why this gathering</span>
+            <h2 id="story-title" class="from-left" data-reveal style="--delay:.08s">A clearer road from implementation to lasting impact.</h2>
+            <p class="from-left" data-reveal style="--delay:.14s">The conference brings regulators, settlors, trustees, host communities and civil society into one shared space to examine implementation evidence, address persistent gaps and shape credible pathways beyond 2027.</p>
+            <div class="story-points from-left" data-reveal style="--delay:.2s">
+              <span class="story-point">Governance</span>
+              <span class="story-point">Accountability</span>
+              <span class="story-point">Inclusion</span>
+              <span class="story-point">Sustainability</span>
+            </div>
+            <a class="story-link from-left" data-reveal style="--delay:.26s" href="assets/conference-programme.pdf">Read the draft programme</a>
+          </article>
+
+          <article class="story-image-card scale-in" data-reveal style="--delay:.08s">
+            <img src="assets/conference-conversation.jpg" alt="African delegates listening during a conference in Lagos" loading="lazy">
+            <div class="image-copy" data-reveal style="--delay:.28s">
+              <span>Inside the programme</span>
+              <h3>One room.<br>Many perspectives.</h3>
+            </div>
+          </article>
+
+          <div class="story-side">
+            <div class="quick-facts from-right" data-reveal style="--delay:.08s">
+              <div class="quick-row" data-reveal style="--delay:.13s"><span>When</span><strong>6–8 April 2027</strong></div>
+              <div class="quick-row" data-reveal style="--delay:.18s"><span>Where</span><strong>Abuja Continental Hotel</strong></div>
+              <div class="quick-row" data-reveal style="--delay:.23s"><span>Format</span><strong>Plenaries, papers and roundtables</strong></div>
+              <div class="quick-row" data-reveal style="--delay:.28s"><span>Focus</span><strong>The road beyond 2027</strong></div>
+            </div>
+            <article class="purpose-card from-right" data-reveal style="--delay:.18s">
+              <small data-reveal style="--delay:.24s">The purpose</small>
+              <p data-reveal style="--delay:.3s">Move from separate experiences to shared understanding—and from good intentions to practical commitments for host community development.</p>
+              <a data-reveal style="--delay:.36s" href="assets/conference-programme.pdf">Explore all sessions</a>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="why-section" id="overview" aria-labelledby="overview-title">
       <div class="why-wrap">
         <div class="why-grid">
           <article class="why-copy">
-            <span class="section-kicker from-left" data-reveal>Why this conference</span>
-            <h2 id="why-title" class="from-left" data-reveal style="--delay:.06s"><span class="why-line">Honest conversation.</span><span class="why-line">Practical direction.</span></h2>
-            <p class="from-left" data-reveal style="--delay:.12s">The Host Communities Development Conference brings every part of the HCDT ecosystem into one room to examine what has worked, where the gaps remain and what sustainable implementation should look like.</p>
-            <p class="from-left" data-reveal style="--delay:.18s">Across technical papers, plenaries and community perspectives, the programme focuses on stronger governance, accountable administration, inclusion, energy transition and long-term well-being.</p>
+            <span class="section-kicker from-left" data-reveal>Conference at a glance</span>
+            <h2 id="overview-title" class="from-left" data-reveal style="--delay:.06s"><span class="why-line">Three days in Abuja.</span><span class="why-line">One shared purpose.</span></h2>
+            <p class="from-left" data-reveal style="--delay:.12s">From Tuesday 6 to Thursday 8 April 2027, the conference moves from opening and implementation evidence to focused technical sessions, practical commitments and recognition.</p>
+            <p class="from-left" data-reveal style="--delay:.18s">Expect plenaries, parallel breakout sessions, technical papers, exhibitions, poster presentations and the Gala &amp; Awards Night—all at Abuja Continental Hotel.</p>
             <div class="why-highlights from-left" data-reveal style="--delay:.24s">
-              <div class="why-highlight"><strong>Shared understanding</strong><span>Six years of implementation evidence.</span></div>
-              <div class="why-highlight"><strong>Practical pathways</strong><span>Lessons for credible HCDT management.</span></div>
+              <div class="why-highlight"><strong>Opening to deep dive</strong><span>Day 1 shares the evidence; Day 2 moves into six technical sessions.</span></div>
+              <div class="why-highlight"><strong>Commitments &amp; celebration</strong><span>Day 3 closes with the communiqué, Gala and Awards Night.</span></div>
             </div>
           </article>
 
@@ -1089,34 +1153,9 @@
             <img src="assets/gala-evening.jpg" alt="Conference hall prepared for technical sessions and plenaries" loading="lazy">
             <figcaption class="why-caption">
               <strong>Technical papers · plenaries · roundtables</strong>
-              <span>Abuja · 2027</span>
+              <span>6th–8th April 2027, Abuja</span>
             </figcaption>
           </figure>
-        </div>
-      </div>
-    </section>
-
-    <section class="overview-section" id="overview" aria-labelledby="overview-title">
-      <div class="overview-wrap overview-layout">
-        <div class="overview-photo scale-in" data-reveal><img src="assets/nies/audience.jpg" alt="" loading="lazy"></div>
-        <div class="from-right" data-reveal style="--delay:.08s">
-          <span class="section-kicker">Conference at a glance</span>
-          <h2 id="overview-title">Three days in Abuja</h2>
-          <a class="overview-day" href="#programme" data-day="1">
-            <time datetime="2027-04-06">06 <span>Apr</span></time>
-            <span><strong>Opening &amp; stewardship</strong><small>Hear from host communities on six years of HCDT implementation.</small></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-          </a>
-          <a class="overview-day" href="#programme" data-day="2">
-            <time datetime="2027-04-07">07 <span>Apr</span></time>
-            <span><strong>Breakout sessions</strong><small>Choose from six sessions across three halls on governance, inclusion and sustainability.</small></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-          </a>
-          <a class="overview-day" href="#programme" data-day="3">
-            <time datetime="2027-04-08">08 <span>Apr</span></time>
-            <span><strong>Commitments &amp; awards</strong><small>Review the recommendations and join the gala and awards night at 7 pm.</small></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-          </a>
         </div>
       </div>
     </section>
