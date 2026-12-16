@@ -167,7 +167,7 @@
       background: var(--gold);
     }
     /* Display headings use Fraunces; body text stays Plus Jakarta Sans. */
-    h1, h2, .image-copy h3, .day-summary h3, .tracks-intro h3 {
+    h1, h2, .image-copy h3, .agenda-theme, .tracks-intro h3 {
       font-family: "Fraunces", Georgia, serif;
       font-optical-sizing: auto;
       font-weight: 600;
@@ -582,8 +582,9 @@
     .programme-heading {
       display: grid;
       grid-template-columns: .9fr 1.1fr;
-      gap: clamp(34px, 7vw, 104px);
+      gap: clamp(34px, 6vw, 88px);
       align-items: end;
+      margin-bottom: clamp(32px, 4vw, 48px);
     }
     .section-kicker {
       display: inline-flex;
@@ -611,60 +612,109 @@
       font-size: 1rem;
       line-height: 1.75;
     }
-    .programme-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      margin-top: 66px;
-      border-top: 1px solid rgba(255,255,255,.2);
-      border-bottom: 1px solid rgba(255,255,255,.2);
-    }
-    .day-tab {
-      min-height: 86px;
-      padding: 14px 18px;
-      border: 0;
-      border-right: 1px solid rgba(255,255,255,.15);
-      background: transparent;
-      color: rgba(255,255,255,.55);
-      text-align: left;
-      font: inherit;
-      cursor: pointer;
-      transition: color .2s ease, background .2s ease;
-    }
-    .day-tab:last-child { border-right: 0; }
-    .day-tab span { display: block; margin-bottom: 6px; font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-    .day-tab strong { display: block; font-size: .95rem; }
-    .day-tab[aria-selected="true"] { background: var(--gold); color: var(--ink); }
-    .day-tab:focus-visible { outline: 2px solid var(--white); outline-offset: -5px; }
-    .day-panel {
-      display: none;
-      grid-template-columns: .72fr 1.28fr;
-      gap: clamp(32px, 6vw, 88px);
-      padding: 48px 0 0;
-    }
-    .day-panel.is-active { display: grid; }
-    .day-summary { padding-right: 20px; }
-    .day-summary span { color: var(--gold); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-    .day-summary h3 { margin: 14px 0 18px; font-size: clamp(2.1rem, 3.4vw, 3.6rem); line-height: 1.03; letter-spacing: -.02em; }
-    .day-summary p { margin: 0; color: rgba(255,255,255,.62); font-size: .92rem; line-height: 1.7; }
-    .schedule-list { border-top: 1px solid rgba(255,255,255,.22); }
-    .schedule-item {
-      display: grid;
-      grid-template-columns: 112px 1fr;
-      gap: 24px;
-      padding: 20px 0;
-      border-bottom: 1px solid rgba(255,255,255,.14);
-    }
-    .schedule-item time { color: var(--gold); font-size: .75rem; font-weight: 800; }
-    .schedule-item h4 { margin: 0 0 6px; font-size: 1rem; line-height: 1.35; }
-    .schedule-item p { margin: 0; color: rgba(255,255,255,.56); font-size: .78rem; line-height: 1.55; }
-    .programme-download {
+    .programme-cta {
       display: inline-flex;
-      margin-top: 28px;
+      align-items: center;
+      gap: 8px;
+      margin-top: 22px;
+      padding: 13px 22px;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 999px;
       color: var(--white);
-      font-size: .8rem;
+      font-size: .82rem;
       font-weight: 800;
-      text-underline-offset: 5px;
+      text-decoration: none;
+      transition: background .2s ease, border-color .2s ease, color .2s ease;
     }
+    .programme-cta:hover, .programme-cta:focus-visible { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+    .programme-layout {
+      display: grid;
+      grid-template-columns: .84fr 1.16fr;
+      gap: clamp(28px, 4vw, 56px);
+      align-items: start;
+    }
+    .flipbook-column,
+    .agenda-column { min-width: 0; }
+    .flipbook-card {
+      position: relative;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 22px;
+      background: rgba(255,255,255,.05);
+      box-shadow: 0 30px 70px rgba(0,0,0,.45);
+      overflow: hidden;
+    }
+    .flipbook-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 22px;
+      right: 22px;
+      height: 2px;
+      z-index: 1;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--gold), rgba(229,189,85,.12));
+    }
+    .flipbook-frame {
+      position: relative;
+      aspect-ratio: 3 / 2;
+      background: #061b16;
+      overflow: hidden;
+    }
+    .flipbook-frame iframe {
+      position: absolute;
+      inset: 0;
+      width: 100% !important;
+      height: 100% !important;
+      border: 0;
+    }
+
+    .agenda-list {
+      display: grid;
+      border-top: 1px solid rgba(255,255,255,.16);
+    }
+    .agenda-day {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: clamp(20px, 3vw, 40px);
+      padding: 24px 0;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+    .agenda-date {
+      display: block;
+      color: var(--gold);
+      font-size: .64rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .agenda-head h3 {
+      margin: 8px 0 0;
+      font-size: 1.32rem;
+      line-height: 1.08;
+      letter-spacing: -.02em;
+      font-weight: 800;
+    }
+    .agenda-theme {
+      display: block;
+      margin-top: 9px;
+      color: var(--white);
+      font-size: 1.02rem;
+      line-height: 1.22;
+    }
+    .agenda-sessions {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      align-self: center;
+    }
+    .agenda-sessions li {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 14px;
+      padding: 7px 0;
+    }
+    .agenda-sessions time { color: var(--gold); font-size: .72rem; font-weight: 800; line-height: 1.5; }
+    .agenda-sessions span { color: rgba(255,255,255,.82); font-size: .88rem; line-height: 1.5; }
     .tracks-band {
       display: grid;
       grid-template-columns: .75fr 1.25fr;
@@ -899,7 +949,7 @@
       .why-copy h2 { max-width: none; }
       .why-visual { width: auto; min-height: 560px; margin: 0; }
       .programme-heading, .speakers-heading { grid-template-columns: 1fr; gap: 24px; }
-      .day-panel { grid-template-columns: .82fr 1.18fr; gap: 36px; }
+      .programme-layout { grid-template-columns: 1fr; }
       .tracks-band { grid-template-columns: 1fr; gap: 32px; }
       .speaker-carousel { --per-view: 3; }
       .partners-grid { grid-template-columns: repeat(3, 1fr); }
@@ -971,12 +1021,9 @@
       .why-visual { min-height: 500px; border-radius: 22px; }
       .why-caption { left: 14px; right: 14px; bottom: 14px; min-height: 0; display: grid; gap: 8px; padding: 16px; border-radius: 15px; }
       .programme-section, .speakers-section, .awards-section, .registration-section { padding-left: 14px; padding-right: 14px; }
-      .programme-tabs { grid-template-columns: 1fr; margin-top: 42px; }
-      .day-tab { min-height: 68px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.14); }
-      .day-tab:last-child { border-bottom: 0; }
-      .day-panel { grid-template-columns: 1fr; gap: 30px; padding-top: 34px; }
-      .day-summary { padding-right: 0; }
-      .schedule-item { grid-template-columns: 84px 1fr; gap: 16px; }
+      .flipbook-card { border-radius: 18px; }
+      .agenda-day { grid-template-columns: 1fr; gap: 16px; }
+      .agenda-sessions li { grid-template-columns: 76px 1fr; gap: 10px; }
       .tracks-band { margin-top: 56px; padding: 26px 20px; }
       .track-row { grid-template-columns: 1fr; gap: 10px; }
       .track-row > div { padding-left: 0; }
@@ -1167,66 +1214,66 @@
             <span class="section-kicker">The programme</span>
             <h2 id="programme-title">Three days.<br>One shared purpose.</h2>
           </div>
-          <p class="programme-lede from-right" data-reveal style="--delay:.08s">Explore the conversations, technical sessions and commitments shaping the next chapter of host community development—from implementation evidence to an actionable road beyond 2027.</p>
+          <div class="from-right" data-reveal style="--delay:.08s">
+            <p class="programme-lede">Explore the conversations, technical sessions and commitments shaping the next chapter of host community development—from implementation evidence to an actionable road beyond 2027.</p>
+            <a class="programme-cta" href="https://babrochure.bcommz.com/embed/33eb00bc-43b2-4f86-bf41-4b8fead5d0bb" target="_blank" rel="noopener noreferrer">Open the full brochure ↗</a>
+          </div>
         </header>
 
-        <div class="programme-tabs" role="tablist" aria-label="Conference programme days" data-reveal style="--delay:.12s">
-          <button class="day-tab" id="tab-day-one" type="button" role="tab" aria-selected="true" aria-controls="day-one" tabindex="0">
-            <span>Tuesday · 6 April</span><strong>Day 1 · Opening</strong>
-          </button>
-          <button class="day-tab" id="tab-day-two" type="button" role="tab" aria-selected="false" aria-controls="day-two" tabindex="-1">
-            <span>Wednesday · 7 April</span><strong>Day 2 · Deep Dive</strong>
-          </button>
-          <button class="day-tab" id="tab-day-three" type="button" role="tab" aria-selected="false" aria-controls="day-three" tabindex="-1">
-            <span>Thursday · 8 April</span><strong>Day 3 · Commitments</strong>
-          </button>
-        </div>
+        <div class="programme-layout">
+          <aside class="flipbook-column from-left" data-reveal style="--delay:.12s">
+            <div class="flipbook-card">
+              <div class="flipbook-frame">
+                <iframe src="https://babrochure.bcommz.com/embed/33eb00bc-43b2-4f86-bf41-4b8fead5d0bb" title="Host Communities Development Conference — official programme" loading="lazy" allowfullscreen allow="fullscreen"></iframe>
+              </div>
+            </div>
+          </aside>
 
-        <div class="programme-panels">
-          <article class="day-panel is-active" id="day-one" role="tabpanel" aria-labelledby="tab-day-one">
-            <div class="day-summary from-left" data-reveal>
-              <span>Opening day</span>
-              <h3>Set the tone. Share the evidence.</h3>
-              <p>The first full day opens the conference, presents the HCDT stewardship report and examines six years of implementation experience.</p>
-              <a class="programme-download" href="https://babrochure.bcommz.com/embed/33eb00bc-43b2-4f86-bf41-4b8fead5d0bb" target="_blank" rel="noopener noreferrer">View the detailed programme</a>
-            </div>
-            <div class="schedule-list from-right" data-reveal style="--delay:.08s">
-              <div class="schedule-item"><time>10:00–11:45</time><div><h4>Opening ceremony</h4><p>Welcome, keynote address, presidential representative and formal opening.</p></div></div>
-              <div class="schedule-item"><time>11:45–12:30</time><div><h4>NUPRC HCDT Stewardship Report</h4><p>Presented by the Commission Chief Executive, NUPRC.</p></div></div>
-              <div class="schedule-item"><time>14:00–15:15</time><div><h4>Plenary 1 · Six Years of HCDT Implementation</h4><p>Lessons, progress and practical realities from across the sector.</p></div></div>
-              <div class="schedule-item"><time>15:30–17:00</time><div><h4>HCDT Secretaries’ Roundtable</h4><p>Practical challenges and pathways to effective trust administration.</p></div></div>
-            </div>
+          <div class="agenda-column">
+            <div class="agenda-list">
+          <article class="agenda-day" data-reveal style="--delay:.14s">
+            <header class="agenda-head">
+              <span class="agenda-date">Tuesday · 6 April</span>
+              <h3>Day 1 · Opening</h3>
+              <p class="agenda-theme">Set the tone. Share the evidence.</p>
+            </header>
+            <ol class="agenda-sessions">
+              <li><time>10:00–11:45</time><span>Opening ceremony</span></li>
+              <li><time>11:45–12:30</time><span>NUPRC HCDT Stewardship Report</span></li>
+              <li><time>14:00–15:15</time><span>Plenary 1 · Six Years of HCDT Implementation</span></li>
+              <li><time>15:30–17:00</time><span>HCDT Secretaries’ Roundtable</span></li>
+            </ol>
           </article>
 
-          <article class="day-panel" id="day-two" role="tabpanel" aria-labelledby="tab-day-two" hidden>
-            <div class="day-summary">
-              <span>Deep-dive day</span>
-              <h3>Move from plenary to practical detail.</h3>
-              <p>The most technical day combines a plenary, parallel breakout rooms, technical papers, poster viewing and focused governance discussions.</p>
-              <a class="programme-download" href="https://babrochure.bcommz.com/embed/33eb00bc-43b2-4f86-bf41-4b8fead5d0bb" target="_blank" rel="noopener noreferrer">View the detailed programme</a>
-            </div>
-            <div class="schedule-list">
-              <div class="schedule-item"><time>09:00–10:00</time><div><h4>Plenary 2 · HCDT Implementation under the PIA</h4><p>Managing legacy arrangements and evolving host community expectations.</p></div></div>
-              <div class="schedule-item"><time>10:15–12:15</time><div><h4>Breakout Session 1</h4><p>Main Hall, Hall A and Hall B run in parallel.</p></div></div>
-              <div class="schedule-item"><time>12:45–13:45</time><div><h4>Lunch, exhibition and poster viewing</h4><p>Up to 12 poster presentations in the exhibition area.</p></div></div>
-              <div class="schedule-item"><time>16:00–17:00</time><div><h4>Plenary 3 · Governance, Transparency and Accountability</h4><p>Moderated discussion with sector and community perspectives.</p></div></div>
-            </div>
+          <article class="agenda-day" data-reveal style="--delay:.2s">
+            <header class="agenda-head">
+              <span class="agenda-date">Wednesday · 7 April</span>
+              <h3>Day 2 · Deep Dive</h3>
+              <p class="agenda-theme">Move from plenary to practical detail.</p>
+            </header>
+            <ol class="agenda-sessions">
+              <li><time>09:00–10:00</time><span>Plenary 2 · HCDT Implementation under the PIA</span></li>
+              <li><time>10:15–12:15</time><span>Breakout Session 1</span></li>
+              <li><time>12:45–13:45</time><span>Lunch, exhibition and poster viewing</span></li>
+              <li><time>16:00–17:00</time><span>Plenary 3 · Governance, Transparency and Accountability</span></li>
+            </ol>
           </article>
 
-          <article class="day-panel" id="day-three" role="tabpanel" aria-labelledby="tab-day-three" hidden>
-            <div class="day-summary">
-              <span>Commitments &amp; gala</span>
-              <h3>Turn conversation into commitments.</h3>
-              <p>The final day looks beyond 2027, gathers the breakout findings and closes with an actionable communiqué before the evening celebration.</p>
-              <a class="programme-download" href="https://babrochure.bcommz.com/embed/33eb00bc-43b2-4f86-bf41-4b8fead5d0bb" target="_blank" rel="noopener noreferrer">View the detailed programme</a>
-            </div>
-            <div class="schedule-list">
-              <div class="schedule-item"><time>09:00–10:30</time><div><h4>Plenary 4 · The Road Beyond 2027</h4><p>Financing, community ownership and sustainability.</p></div></div>
-              <div class="schedule-item"><time>10:45–11:30</time><div><h4>Report-back from the breakout halls</h4><p>Lead rapporteur presents the core findings.</p></div></div>
-              <div class="schedule-item"><time>11:30–12:30</time><div><h4>Communiqué, closing remarks and vote of thanks</h4><p>Actionable commitments and formal closing.</p></div></div>
-              <div class="schedule-item"><time>19:00</time><div><h4>Gala and Awards Night</h4><p>Recognition awards and technical paper awards.</p></div></div>
-            </div>
+          <article class="agenda-day" data-reveal style="--delay:.24s">
+            <header class="agenda-head">
+              <span class="agenda-date">Thursday · 8 April</span>
+              <h3>Day 3 · Commitments</h3>
+              <p class="agenda-theme">Turn conversation into commitments.</p>
+            </header>
+            <ol class="agenda-sessions">
+              <li><time>09:00–10:30</time><span>Plenary 4 · The Road Beyond 2027</span></li>
+              <li><time>10:45–11:30</time><span>Report-back from the breakout halls</span></li>
+              <li><time>11:30–12:30</time><span>Communiqué, closing remarks and vote of thanks</span></li>
+              <li><time>19:00</time><span>Gala and Awards Night</span></li>
+            </ol>
           </article>
+            </div>
+          </div>
         </div>
 
         <aside class="tracks-band" aria-labelledby="tracks-title" data-reveal>
@@ -1424,44 +1471,7 @@
       }
     });
 
-    const dayTabs = Array.from(document.querySelectorAll('.day-tab'));
-    const dayPanels = Array.from(document.querySelectorAll('.day-panel'));
 
-    function selectDay(nextTab) {
-      dayTabs.forEach((tab) => {
-        const selected = tab === nextTab;
-        tab.setAttribute('aria-selected', String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-      });
-      dayPanels.forEach((panel) => {
-        const active = panel.id === nextTab.getAttribute('aria-controls');
-        panel.hidden = !active;
-        panel.classList.toggle('is-active', active);
-      });
-    }
-
-    dayTabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => selectDay(tab));
-      tab.addEventListener('keydown', (event) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        let targetIndex = index;
-        if (event.key === 'ArrowLeft') targetIndex = (index - 1 + dayTabs.length) % dayTabs.length;
-        if (event.key === 'ArrowRight') targetIndex = (index + 1) % dayTabs.length;
-        if (event.key === 'Home') targetIndex = 0;
-        if (event.key === 'End') targetIndex = dayTabs.length - 1;
-        dayTabs[targetIndex].focus();
-        selectDay(dayTabs[targetIndex]);
-      });
-    });
-
-    // "Conference at a glance" day links open the matching programme tab.
-    document.querySelectorAll('.overview-day').forEach((link) => {
-      link.addEventListener('click', () => {
-        const tab = dayTabs[Number(link.dataset.day) - 1];
-        if (tab) selectDay(tab);
-      });
-    });
 
     const marquees = Array.from(document.querySelectorAll('.marquee'));
     function startMarquee(marquee) {
