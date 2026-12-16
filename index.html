@@ -707,7 +707,8 @@
     .marquee.is-running .marquee-track { animation: marquee-scroll var(--marquee-duration, 36s) linear infinite; }
     .marquee.is-running:hover .marquee-track,
     .marquee.is-running:focus-within .marquee-track { animation-play-state: paused; }
-    @keyframes marquee-scroll { to { transform: translateX(calc(-50% - var(--gap) / 2)); } }
+    /* --marquee-distance is one full set of items in pixels, measured by the script. */
+    @keyframes marquee-scroll { to { transform: translateX(var(--marquee-distance, calc(-50% - var(--gap) / 2))); } }
     .marquee-track > * { flex: 0 0 calc((var(--wrap) - (var(--per-view) - 1) * var(--gap)) / var(--per-view)); scroll-snap-align: start; }
     .speaker-card { margin: 0; overflow: hidden; border-radius: 20px; background: #f7f8f5; }
     .speaker-photo { aspect-ratio: 1; overflow: hidden; background: #edf1ec; }
@@ -1258,7 +1259,6 @@
             <span class="section-kicker">NIES speakers</span>
             <h2 id="speakers-title">Featured speakers</h2>
           </div>
-          <p class="from-right" data-reveal style="--delay:.08s">These profiles come from the <a href="https://nigeriaenergysummit.com/">NIES speaker list</a>. The organisers will announce confirmed HCDT speakers separately.</p>
         </header>
 
         <section class="marquee speaker-carousel" aria-label="Speakers" tabindex="0" data-seconds-per-item="6">
@@ -1464,27 +1464,55 @@
     });
 
     const marquees = Array.from(document.querySelectorAll('.marquee'));
+    // Each loop slides the row left by exactly one set of items, measured in pixels from the
+    // first item to its first copy, then restarts on the copy that now sits in the same place.
+    // (Sliding by half the track's width overshot in Safari, which sizes the track wider than
+    // its items, so the row ran out and left a blank band before jumping back.)
+    function measureMarquee(marquee) {
+      const track = marquee.querySelector('.marquee-track');
+      const firstCopy = track.querySelector(':scope > [aria-hidden="true"]');
+      const distance = `${track.firstElementChild.getBoundingClientRect().left - firstCopy.getBoundingClientRect().left}px`;
+      if (marquee.style.getPropertyValue('--marquee-distance') === distance) return;
+      marquee.style.setProperty('--marquee-distance', distance);
+      // Restart the animation so every browser picks up the new distance.
+      marquee.classList.remove('is-running');
+      void track.offsetWidth;
+      marquee.classList.add('is-running');
+    }
     function startMarquee(marquee) {
       if (reduceMotion.matches || marquee.classList.contains('is-running')) return;
       const track = marquee.querySelector('.marquee-track');
-      const count = track.children.length;
-      // A second copy of the items makes the right-to-left loop seamless; screen readers and Tab skip it.
-      Array.from(track.children).forEach((item) => {
-        const copy = item.cloneNode(true);
-        copy.setAttribute('aria-hidden', 'true');
-        copy.inert = true;
-        track.append(copy);
-      });
-      marquee.style.setProperty('--marquee-duration', `${count * Number(marquee.dataset.secondsPerItem || 5)}s`);
+      const items = Array.from(track.children);
+      const first = items[0];
+      const last = items[items.length - 1];
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const setWidth = last.offsetLeft + last.offsetWidth + gap - first.offsetLeft;
+      // Enough copies that the row never runs out while one set slides past; screen readers and Tab skip them.
+      const copies = Math.max(1, Math.ceil(marquee.clientWidth / setWidth));
+      for (let i = 0; i < copies; i++) {
+        items.forEach((item) => {
+          const copy = item.cloneNode(true);
+          copy.setAttribute('aria-hidden', 'true');
+          copy.inert = true;
+          track.append(copy);
+        });
+      }
+      marquee.style.setProperty('--marquee-duration', `${items.length * Number(marquee.dataset.secondsPerItem || 5)}s`);
       marquee.scrollLeft = 0;
-      marquee.classList.add('is-running');
+      measureMarquee(marquee);
     }
     function stopMarquee(marquee) {
       marquee.querySelectorAll('.marquee-track > [aria-hidden="true"]').forEach((copy) => copy.remove());
+      marquee.style.removeProperty('--marquee-distance');
       marquee.classList.remove('is-running');
     }
     reduceMotion.addEventListener('change', () => marquees.forEach(reduceMotion.matches ? stopMarquee : startMarquee));
     marquees.forEach(startMarquee);
+    let marqueeResize;
+    window.addEventListener('resize', () => {
+      clearTimeout(marqueeResize);
+      marqueeResize = setTimeout(() => marquees.filter((m) => m.classList.contains('is-running')).forEach(measureMarquee), 200);
+    });
 
     const revealItems = document.querySelectorAll('[data-reveal]');
 
