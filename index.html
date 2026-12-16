@@ -19,6 +19,7 @@
       --paper: #edf0eb;
       --white: #fff;
       --line: rgba(255,255,255,.33);
+      --content-width: 1180px;
     }
 
     * { box-sizing: border-box; }
@@ -291,7 +292,7 @@
       padding: clamp(118px, 11vw, 164px) 24px clamp(76px, 8vw, 118px);
       background: #f3f5f1;
     }
-    .story-wrap { width: min(1180px, 100%); margin: 0 auto; }
+    .story-wrap { width: min(var(--content-width), 100%); margin: 0 auto; }
     .section-label {
       display: inline-flex;
       align-items: center;
@@ -441,6 +442,106 @@
     .purpose-card p { margin: 20px 0; font-size: 1rem; line-height: 1.58; }
     .purpose-card a { align-self: flex-start; color: var(--ink); font-size: .76rem; font-weight: 800; text-underline-offset: 5px; }
 
+    .why-section {
+      padding: clamp(118px, 10vw, 154px) 24px clamp(86px, 8vw, 124px);
+      background: #f3f5f1;
+    }
+    .why-wrap { width: min(var(--content-width), 100%); margin: 0 auto; }
+    .why-grid {
+      display: grid;
+      grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+      gap: clamp(48px, 7vw, 104px);
+      align-items: start;
+    }
+    .why-copy { position: relative; z-index: 2; min-width: 0; padding-top: 8px; }
+    .why-copy h2 {
+      width: max-content;
+      max-width: none;
+      margin: 18px 0 24px;
+      font-size: clamp(4.1rem, 6.8vw, 7rem);
+      line-height: .98;
+      letter-spacing: -.065em;
+    }
+    .why-line { display: block; white-space: nowrap; }
+    @media (min-width: 981px) {
+      .why-copy h2 {
+        --why-colour-split: calc(48% + clamp(25px, 3.64vw, 54px));
+        width: min(var(--content-width), calc(100vw - 48px));
+      }
+      .why-line {
+        color: transparent;
+        background: linear-gradient(90deg,
+          var(--ink) 0,
+          var(--ink) var(--why-colour-split),
+          #fff var(--why-colour-split),
+          #fff 100%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+    }
+    .why-copy > p {
+      max-width: 660px;
+      margin: 0 0 20px;
+      color: #5f6964;
+      font-size: 1rem;
+      line-height: 1.72;
+    }
+    .why-highlights {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 30px;
+    }
+    .why-highlight {
+      min-height: 116px;
+      padding: 22px 22px 20px;
+      border: 1px solid rgba(7,19,15,.13);
+      border-radius: 17px;
+      background: rgba(255,255,255,.72);
+    }
+    .why-highlight strong { display: block; margin-bottom: 9px; font-size: .9rem; }
+    .why-highlight span { display: block; color: #68716d; font-size: .82rem; line-height: 1.55; }
+    .why-visual {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-height: 640px;
+      margin: 72px 0 0;
+      overflow: hidden;
+      border-radius: 28px;
+      background: #dfe5df;
+    }
+    .why-visual img { width: 100%; height: 100%; position: absolute; inset: 0; display: block; object-fit: cover; object-position: center; transition: transform .8s ease; }
+    .why-visual:hover img { transform: scale(1.025); }
+    .why-visual::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 64%, rgba(5,24,20,.14));
+      pointer-events: none;
+    }
+    .why-caption {
+      position: absolute;
+      z-index: 1;
+      left: 24px;
+      right: 24px;
+      bottom: 24px;
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px 22px;
+      border: 1px solid rgba(255,255,255,.72);
+      border-radius: 18px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 10px 24px rgba(5,22,18,.08);
+      backdrop-filter: blur(12px);
+    }
+    .why-caption strong { font-size: .88rem; line-height: 1.4; }
+    .why-caption span { flex: none; color: var(--green); font-size: .75rem; font-weight: 800; }
+
     .programme-section {
       position: relative;
       overflow: hidden;
@@ -462,7 +563,7 @@
     }
     .programme-wrap, .speakers-wrap, .awards-wrap, .registration-wrap, .footer-wrap, .overview-wrap {
       position: relative;
-      width: min(1180px, 100%);
+      width: min(var(--content-width), 100%);
       margin: 0 auto;
     }
     .programme-heading {
@@ -587,7 +688,7 @@
 
     /* Sliding row (speakers): items drift right to left and pause on hover or focus.
        Without JS or with reduced motion they are swipeable rows. --per-view sets how many fit across. */
-    .marquee { --gap: 16px; --per-view: 5; --wrap: min(1180px, calc(100vw - 48px)); margin-top: 52px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+    .marquee { --gap: 16px; --per-view: 5; --wrap: min(var(--content-width), calc(100vw - 48px)); margin-top: 52px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
     .marquee.is-running { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
     .marquee-track { display: flex; gap: var(--gap); width: max-content; }
     .marquee.is-running .marquee-track { animation: marquee-scroll var(--marquee-duration, 36s) linear infinite; }
@@ -780,6 +881,9 @@
       h1 { font-size: clamp(5rem, 13vw, 8rem); }
       .story-grid { grid-template-columns: 1fr 1fr; }
       .story-intro { grid-column: 1 / -1; padding-right: 0; }
+      .why-grid { grid-template-columns: 1fr; gap: 38px; }
+      .why-copy h2 { max-width: none; }
+      .why-visual { width: auto; min-height: 560px; margin: 0; }
       .programme-heading, .speakers-heading { grid-template-columns: 1fr; gap: 24px; }
       .day-panel { grid-template-columns: .82fr 1.18fr; gap: 36px; }
       .tracks-band { grid-template-columns: 1fr; gap: 32px; }
@@ -841,6 +945,13 @@
       .story-intro h2 { font-size: 2.5rem; }
       .story-image-card { min-height: 420px; }
       .story-points { grid-template-columns: 1fr; }
+      .why-section { padding: 100px 14px 72px; }
+      .why-copy h2 { width: 100%; margin-top: 14px; font-size: clamp(2.25rem, 10.3vw, 2.6rem); }
+      .why-copy > p { font-size: .95rem; }
+      .why-highlights { grid-template-columns: 1fr; }
+      .why-highlight { min-height: auto; }
+      .why-visual { min-height: 500px; border-radius: 22px; }
+      .why-caption { left: 14px; right: 14px; bottom: 14px; min-height: 0; display: grid; gap: 8px; padding: 16px; border-radius: 15px; }
       .programme-section, .speakers-section, .awards-section, .registration-section { padding-left: 14px; padding-right: 14px; }
       .programme-tabs { grid-template-columns: 1fr; margin-top: 42px; }
       .day-tab { min-height: 68px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.14); }
@@ -877,6 +988,7 @@
       .award-detail { margin-right: 0; padding-right: 0; }
       .award-detail + .award-detail { border-left: 0; border-top: 1px solid rgba(255,255,255,.14); padding-left: 0; }
       .register-band { padding: 30px 22px; border-radius: 24px; }
+      .site-footer { padding-left: 14px; padding-right: 14px; }
       .footer-main { grid-template-columns: 1fr; gap: 36px; }
       .footer-bottom { display: block; }
       .footer-bottom span + span { display: block; margin-top: 8px; }
@@ -959,43 +1071,27 @@
       </div>
     </section>
 
-    <section class="conference-story" id="about" aria-labelledby="story-title">
-      <div class="story-wrap">
-        <div class="story-grid">
-          <article class="story-intro">
-            <span class="section-label from-left" data-reveal style="--delay: .02s">Why this gathering</span>
-            <h2 id="story-title" class="from-left" data-reveal style="--delay: .08s">A clearer road from implementation to lasting impact.</h2>
-            <p class="from-left" data-reveal style="--delay: .14s">The conference brings regulators, settlors, trustees, host communities and civil society into one shared space to examine implementation evidence, address persistent gaps and shape credible pathways beyond 2027.</p>
-            <div class="story-points from-left" data-reveal style="--delay: .2s">
-              <span class="story-point">Governance</span>
-              <span class="story-point">Accountability</span>
-              <span class="story-point">Inclusion</span>
-              <span class="story-point">Sustainability</span>
-            </div>
-            <a class="story-link from-left" data-reveal style="--delay: .26s" href="assets/conference-programme.pdf">Read the draft programme</a>
-          </article>
-
-          <article class="story-image-card scale-in" data-reveal style="--delay: .08s">
-            <img src="assets/conference-conversation.jpg" alt="African delegates listening during a conference in Lagos">
-            <div class="image-copy" data-reveal style="--delay: .28s">
-              <span>Inside the programme</span>
-              <h3>One room.<br>Many perspectives.</h3>
+    <section class="why-section" id="about" aria-labelledby="why-title">
+      <div class="why-wrap">
+        <div class="why-grid">
+          <article class="why-copy">
+            <span class="section-kicker from-left" data-reveal>Why this conference</span>
+            <h2 id="why-title" class="from-left" data-reveal style="--delay:.06s"><span class="why-line">Honest conversation.</span><span class="why-line">Practical direction.</span></h2>
+            <p class="from-left" data-reveal style="--delay:.12s">The Host Communities Development Conference brings every part of the HCDT ecosystem into one room to examine what has worked, where the gaps remain and what sustainable implementation should look like.</p>
+            <p class="from-left" data-reveal style="--delay:.18s">Across technical papers, plenaries and community perspectives, the programme focuses on stronger governance, accountable administration, inclusion, energy transition and long-term well-being.</p>
+            <div class="why-highlights from-left" data-reveal style="--delay:.24s">
+              <div class="why-highlight"><strong>Shared understanding</strong><span>Six years of implementation evidence.</span></div>
+              <div class="why-highlight"><strong>Practical pathways</strong><span>Lessons for credible HCDT management.</span></div>
             </div>
           </article>
 
-          <div class="story-side">
-            <div class="quick-facts from-right" data-reveal style="--delay: .08s">
-              <div class="quick-row" data-reveal style="--delay: .13s"><span>When</span><strong>6–8 April 2027</strong></div>
-              <div class="quick-row" data-reveal style="--delay: .18s"><span>Where</span><strong>Abuja Continental Hotel</strong></div>
-              <div class="quick-row" data-reveal style="--delay: .23s"><span>Format</span><strong>Plenaries, papers and roundtables</strong></div>
-              <div class="quick-row" data-reveal style="--delay: .28s"><span>Focus</span><strong>The road beyond 2027</strong></div>
-            </div>
-            <article class="purpose-card from-right" data-reveal style="--delay: .18s">
-              <small data-reveal style="--delay: .24s">The purpose</small>
-              <p data-reveal style="--delay: .3s">Move from separate experiences to shared understanding—and from good intentions to practical commitments for host community development.</p>
-              <a data-reveal style="--delay: .36s" href="assets/conference-programme.pdf">Explore all sessions</a>
-            </article>
-          </div>
+          <figure class="why-visual scale-in" data-reveal style="--delay:.1s">
+            <img src="assets/gala-evening.jpg" alt="Conference hall prepared for technical sessions and plenaries" loading="lazy">
+            <figcaption class="why-caption">
+              <strong>Technical papers · plenaries · roundtables</strong>
+              <span>Abuja · 2027</span>
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>
@@ -1126,7 +1222,7 @@
           <p class="from-right" data-reveal style="--delay:.08s">These profiles come from the <a href="https://nigeriaenergysummit.com/">NIES speaker list</a>. The organisers will announce confirmed HCDT speakers separately.</p>
         </header>
 
-        <div class="marquee speaker-carousel" role="region" aria-label="Speakers" tabindex="0" data-seconds-per-item="6">
+        <section class="marquee speaker-carousel" aria-label="Speakers" tabindex="0" data-seconds-per-item="6">
           <div class="marquee-track">
             <figure class="speaker-card">
               <div class="speaker-photo"><img src="assets/nies/lokpobiri.jpg" alt="" loading="lazy"></div>
@@ -1153,7 +1249,7 @@
               <figcaption><h3>Dr. Owen D. Omogiafo, OON</h3><p>President and Group CEO, Transcorp Group</p></figcaption>
             </figure>
           </div>
-        </div>
+        </section>
       </div>
     </section>
 
