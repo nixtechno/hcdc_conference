@@ -328,12 +328,19 @@ Route::view('/', 'landing');
 // Public site pages built on resources/views/site/layout.blade.php.
 // Speaker registration is design-only for now: the form is not wired to a controller yet.
 Route::view('/speaker-registration', 'site.speaker-registration')->name('speaker.registration');
-// Registration with the code from an invitation email (/registration?code=...). Front-end demo for
-// now: codes come from config/hcdc_demo.php; it will use /api/code_auth, /api/code_summary and
-// /api/final_save once wired up.
-Route::view('/registration', 'site.registration')->name('registration');
-// Walkthrough of the demo flow with the sample codes. Remove with config/hcdc_demo.php.
-Route::view('/demo', 'site.demo')->name('demo');
+// Registration with the code from an invitation (/registration?code=...): confirm the prefilled
+// details, then a profile is created and the confirmation email with the QR code is sent.
+Route::get('/registration', [\App\Http\Controllers\RegistrationController::class, 'show'])->name('registration');
+Route::post('/registration', [\App\Http\Controllers\RegistrationController::class, 'store'])->name('registration.store')->middleware('throttle:20,1');
+
+// bcommz → Invitations: personal invitations with a registration code, printed or emailed.
+// The older bulk access codes (code_others) work alongside these.
+Route::middleware(['auth'])->group(function () {
+    Route::resource('invites', 'InviteController');
+    Route::get('invites/{invite}/letter', [\App\Http\Controllers\InviteController::class, 'letter'])->name('invites.letter');
+    Route::get('invites/{invite}/preview', [\App\Http\Controllers\InviteController::class, 'preview'])->name('invites.preview');
+    Route::post('invites/{invite}/send', [\App\Http\Controllers\InviteController::class, 'send'])->name('invites.send');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/manage-landing', [\App\Http\Controllers\LandingController::class, 'index'])->name('managelanding');

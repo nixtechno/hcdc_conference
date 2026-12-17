@@ -132,6 +132,10 @@
                 <li class="{{ (request()->is('code_others')) ? 'active' : '' }}"><a href="{{url('code_others')}}" data-translate="">Others</a></li>
               </ul>
             </li>
+
+            @can('invite-manage')
+            <li class="tm {{ request()->is('invites*') ? 'active' : '' }}"><a href="{{ route('invites.index') }}"><i class="fa fa-envelope-o"></i><span>Invitations</span></a></li>
+            @endcan
             
             <li class="nav-parent tm {{ (request()->is('attendance*')) ? 'active' : '' }}">
               <a href=""><i class="icon-calendar"></i><span data-translate="profile">Attendance</span>

@@ -31,3 +31,22 @@ yarn-error.log
 !/public/uploads/speakers/.gitkeep
 /public/uploads/agenda/*
 !/public/uploads/agenda/.gitkeep
+
+# The legacy bcommz public bundle (copied in from pub/) is not tracked;
+# only our own files under public/assets are.
+/pub/
+/public/assets/*
+!/public/assets/*.*
+!/public/assets/nies
+!/public/assets/css
+!/public/assets/js
+/public/assets/css/*
+!/public/assets/css/site.css
+/public/assets/js/*
+!/public/assets/js/site.js
+/public/uploads/*
+!/public/uploads/agenda
+!/public/uploads/speakers
+/pub.zip
+!/public/assets/email
+/.phpunit.result.cache

@@ -4,14 +4,11 @@
 @section('description', 'Use the code from your invitation email to confirm your details for the Host Communities Development Conference 2027.')
 
 @php
-  // Front-end demo: codes are looked up in config/hcdc_demo.php instead of POST /api/code_auth.
-  // Each invitation is for one person; the pass type is set by the backend when the invitation
-  // is generated, so it is shown here but can't be changed.
-  $code = strtoupper(trim((string) request('code', '')));
-  $demo = config('hcdc_demo.invitees', []);
-  $invitee = $code !== '' ? ($demo[$code] ?? null) : null;
-  $codeNotFound = $code !== '' && ! $invitee;
-  $fullName = $invitee ? trim($invitee['title'].' '.$invitee['firstname'].' '.$invitee['lastname']) : '';
+  // From RegistrationController: $state is enter (type the code), details (confirm the prefilled
+  // invitation), done (just registered) or used (this code has already been registered).
+  // The pass type comes from the invitation and can't be changed here.
+  $notFound = $notFound ?? false;
+  $val = fn ($field) => old($field, $invite->{$field} ?? '');
 @endphp
 
 @push('styles')
@@ -25,11 +22,11 @@
   .code-row input:focus { outline: none; border-color: var(--green); background: var(--white); box-shadow: 0 0 0 4px rgba(229,189,85,.28); }
   .code-row input[aria-invalid="true"] { border-color: #c4572f; }
   .code-error { margin: 10px 0 0; color: #a2401b; font-size: .84rem; }
-  .demo-codes { margin: 28px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.8; }
-  .demo-codes a { margin-left: 6px; color: var(--green); font-weight: 800; letter-spacing: .04em; text-underline-offset: 4px; }
-  #registration-success { display: none; padding-top: clamp(24px, 6vw, 72px); }
-  #registration-success.is-done { display: block; }
+  #registration-success { padding-top: clamp(24px, 6vw, 72px); }
   #registration-success:focus { outline: none; }
+  .field-error { margin: 0; color: #a2401b; font-size: .8rem; }
+  .field [aria-invalid="true"] { border-color: #c4572f; }
+  .form-alert { margin: 28px 0 0; padding: 14px 18px; border-left: 3px solid #c4572f; background: #fbf1ec; color: #7a2f14; font-size: .88rem; line-height: 1.55; }
   @media (max-width: 620px) { .code-row { flex-direction: column; } }
 </style>
 @endpush
@@ -37,137 +34,156 @@
 @section('content')
   <section class="plain-page" aria-label="Registration">
     <div class="plain-inner">
-      <ol class="plain-crumbs">
-        <li><a href="{{ url('/') }}">Home</a></li>
-        <li aria-current="page">Registration</li>
-      </ol>
+      @if ($state !== 'done')
+        <ol class="plain-crumbs">
+          <li><a href="{{ url('/') }}">Home</a></li>
+          <li aria-current="page">Registration</li>
+        </ol>
+      @endif
 
-      @if (! $invitee)
-        {{-- Step 1: enter the code from the invitation email. --}}
+      @if ($state === 'enter')
+        {{-- Step 1: enter the code from the invitation. --}}
         <h1>Complete your registration</h1>
-        <p class="plain-lede">Enter the registration code from your invitation email.</p>
+        <p class="plain-lede">Enter the registration code from your invitation email or letter.</p>
+
+        @if (session('error'))<p class="form-alert" role="alert">{{ session('error') }}</p>@endif
 
         <form class="reg-code" action="{{ route('registration') }}" method="GET" data-loading>
           <label for="code">Registration code</label>
           <div class="code-row">
-            <input id="code" name="code" value="{{ $codeNotFound ? $code : '' }}" placeholder="e.g. HCDC-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus @if ($codeNotFound) aria-invalid="true" aria-describedby="code-error" @endif>
+            <input id="code" name="code" value="{{ $notFound ? $code : '' }}" placeholder="e.g. HCDC-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus @if ($notFound) aria-invalid="true" aria-describedby="code-error" @endif>
             <button class="button-gold" type="submit" data-loading-text="Checking code…">Continue <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
           </div>
-          @if ($codeNotFound)
-            <p class="code-error" id="code-error" role="alert">We couldn’t find the code {{ $code }}. Check your invitation email and try again.</p>
+          @if ($notFound)
+            <p class="code-error" id="code-error" role="alert">We couldn’t find the code {{ $code }}. Check your invitation and try again.</p>
           @endif
         </form>
 
-        @if ($demo)
-          {{-- Front-end demo only: remove with config/hcdc_demo.php. --}}
-          <p class="demo-codes">Demo codes:
-            @foreach ($demo as $demoCode => $person)
-              <a href="{{ route('registration', ['code' => $demoCode]) }}" title="{{ $person['type'] }} · {{ $person['firstname'] }} {{ $person['lastname'] }}">{{ $demoCode }}</a>
-            @endforeach
-          </p>
+      @elseif ($state === 'used')
+        <h1>You’ve already registered</h1>
+        <p class="plain-lede">The code {{ $code }} has already been used to confirm a registration. Your QR code was sent to the email address you gave; check your spam or promotions folder if you can’t find it.</p>
+        <p class="plain-lede">If something is wrong, contact the organisers and quote your code.</p>
+        <div class="done-actions" style="justify-content:flex-start;margin-top:28px">
+          <a class="button-ghost" href="{{ route('registration') }}">Enter a different code</a>
+        </div>
+
+      @elseif ($state === 'details')
+        @php
+          $err = fn ($field) => $errors->has($field) ? ' aria-invalid="true" aria-describedby="'.$field.'-error"' : '';
+        @endphp
+        <h1>Confirm your details</h1>
+        <p class="plain-lede">Invitation for <b>{{ $invite->full_name }}</b> · code {{ $code }}. <a href="{{ route('registration') }}">Not you?</a></p>
+
+        @if ($errors->any())
+          <p class="form-alert" role="alert">Please check the highlighted {{ $errors->count() === 1 ? 'field' : 'fields' }} below.</p>
         @endif
-      @else
-        <div id="registration-step">
-          <h1>Confirm your details</h1>
-          <p class="plain-lede">Invitation for <b>{{ $fullName }}</b> · code {{ $code }}. <a href="{{ route('registration') }}">Not you?</a></p>
 
-          {{-- Step 2: confirm or edit the details from the invitation. Field names follow the
-               backend's code flow (POST /api/code_summary, then /api/final_save). The pass type
-               is set by the backend when the invitation is generated. --}}
-          <form class="plain-form" id="registration-form" method="POST" action="#" novalidate>
-            @csrf
-            <input type="hidden" name="codegen" value="{{ $code }}">
-            <input type="hidden" name="type" value="{{ strtolower($invitee['type']) }}">
+        {{-- Step 2: confirm or correct the details from the invitation. --}}
+        <form class="plain-form" id="registration-form" method="POST" action="{{ route('registration.store') }}" data-loading>
+          @csrf
+          <input type="hidden" name="code" value="{{ $code }}">
 
-            <fieldset class="plain-group">
-              <legend>Name</legend>
-              <div class="form-fields cols-3">
+          <fieldset class="plain-group">
+            <legend>Name</legend>
+            <div class="form-fields cols-3">
                 <div class="field">
                   <label for="title">Title</label>
-                  <select id="title" name="title" required>
-                    @include('site.partials.title-options', ['selected' => $invitee['title']])
+                  <select id="title" name="title" {!! $err('title') !!}>
+                    @include('site.partials.title-options', ['selected' => $val('title')])
                   </select>
+                  @error('title')<p class="field-error" id="title-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
                   <label for="firstname">First name</label>
-                  <input id="firstname" name="firstname" value="{{ $invitee['firstname'] }}" autocomplete="given-name" required>
+                  <input id="firstname" name="firstname" value="{{ $val('firstname') }}" autocomplete="given-name" required{!! $err('firstname') !!}>
+                  @error('firstname')<p class="field-error" id="firstname-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
                   <label for="lastname">Last name</label>
-                  <input id="lastname" name="lastname" value="{{ $invitee['lastname'] }}" autocomplete="family-name" required>
+                  <input id="lastname" name="lastname" value="{{ $val('lastname') }}" autocomplete="family-name" required{!! $err('lastname') !!}>
+                  @error('lastname')<p class="field-error" id="lastname-error">{{ $message }}</p>@enderror
                 </div>
-              </div>
-            </fieldset>
+            </div>
+          </fieldset>
 
-            <fieldset class="plain-group">
-              <legend>Organisation</legend>
-              <div class="form-fields">
+          <fieldset class="plain-group">
+            <legend>Organisation</legend>
+            <div class="form-fields">
                 <div class="field">
                   <label for="position">Designation / position</label>
-                  <input id="position" name="position" value="{{ $invitee['position'] }}" autocomplete="organization-title" required>
+                  <input id="position" name="position" value="{{ $val('position') }}" autocomplete="organization-title" required{!! $err('position') !!}>
+                  @error('position')<p class="field-error" id="position-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
                   <label for="organisation">Organisation</label>
-                  <input id="organisation" name="organisation" value="{{ $invitee['organisation'] }}" autocomplete="organization" required>
+                  <input id="organisation" name="organisation" value="{{ $val('organisation') }}" autocomplete="organization" required{!! $err('organisation') !!}>
+                  @error('organisation')<p class="field-error" id="organisation-error">{{ $message }}</p>@enderror
                 </div>
-              </div>
-            </fieldset>
+            </div>
+          </fieldset>
 
-            <fieldset class="plain-group">
-              <legend>Contact</legend>
-              <div class="form-fields">
+          <fieldset class="plain-group">
+            <legend>Contact</legend>
+            <div class="form-fields">
                 <div class="field">
                   <label for="email">Email address</label>
-                  <input id="email" name="email" type="email" value="{{ $invitee['email'] }}" autocomplete="email" required>
+                  <input id="email" name="email" type="email" value="{{ $val('email') }}" autocomplete="email" required{!! $err('email') !!}>
+                  @error('email')<p class="field-error" id="email-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
                   <label for="contactnumber">Phone number</label>
-                  <input id="contactnumber" name="contactnumber" type="tel" value="{{ $invitee['contactnumber'] }}" autocomplete="tel" required>
+                  <input id="contactnumber" name="contactnumber" type="tel" value="{{ $val('contactnumber') }}" autocomplete="tel" required{!! $err('contactnumber') !!}>
+                  @error('contactnumber')<p class="field-error" id="contactnumber-error">{{ $message }}</p>@enderror
                 </div>
-              </div>
-            </fieldset>
+            </div>
+          </fieldset>
 
-            <fieldset class="plain-group">
-              <legend>Address</legend>
-              <div class="form-fields">
+          <fieldset class="plain-group">
+            <legend>Address</legend>
+            <div class="form-fields">
                 <div class="field span-2">
                   <label for="address">Street address</label>
-                  <input id="address" name="address" value="{{ $invitee['address'] }}" autocomplete="street-address" required>
+                  <input id="address" name="address" value="{{ $val('address') }}" autocomplete="street-address" required{!! $err('address') !!}>
+                  @error('address')<p class="field-error" id="address-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
                   <label for="city">City / town</label>
-                  <input id="city" name="city" value="{{ $invitee['city'] }}" autocomplete="address-level2" required>
+                  <input id="city" name="city" value="{{ $val('city') }}" autocomplete="address-level2" required{!! $err('city') !!}>
+                  @error('city')<p class="field-error" id="city-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
                   <label for="state">State / region</label>
-                  <input id="state" name="state" value="{{ $invitee['state'] }}" autocomplete="address-level1" required>
+                  <input id="state" name="state" value="{{ $val('state') }}" autocomplete="address-level1" required{!! $err('state') !!}>
+                  @error('state')<p class="field-error" id="state-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field span-2">
                   <label for="location">Country</label>
-                  <select id="location" name="location" autocomplete="country-name" required>
-                    @include('site.partials.country-options', ['selected' => $invitee['location']])
+                  <select id="location" name="location" autocomplete="country-name" required{!! $err('location') !!}>
+                    @include('site.partials.country-options', ['selected' => $val('location')])
                   </select>
+                  @error('location')<p class="field-error" id="location-error">{{ $message }}</p>@enderror
                 </div>
-              </div>
-            </fieldset>
-
-            <label class="plain-consent">
-              <input type="checkbox" name="consent" value="1" required>
-              <span>I confirm these details are correct.</span>
-            </label>
-            <div class="plain-submit">
-              <button class="button-gold" type="submit" data-loading-text="Confirming…">Confirm registration <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
             </div>
-          </form>
-        </div>
+          </fieldset>
 
-        {{-- Step 3: registered. In the live flow the backend sends the confirmation email. --}}
-        <section class="done" id="registration-success" aria-labelledby="success-title" tabindex="-1">
+          <label class="plain-consent">
+            <input type="checkbox" name="consent" value="1" required {{ old('consent') ? 'checked' : '' }}{!! $err('consent') !!}>
+            <span>I confirm these details are correct.</span>
+          </label>
+          @error('consent')<p class="field-error" id="consent-error">{{ $message }}</p>@enderror
+          <div class="plain-submit">
+            <button class="button-gold" type="submit" data-loading-text="Confirming…">Confirm registration <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          </div>
+        </form>
+
+      @else
+        {{-- Step 3: registered. The confirmation email with the QR code has been sent. --}}
+        <section class="done is-done" id="registration-success" aria-labelledby="success-title" tabindex="-1">
           <div class="done-check" aria-hidden="true">
             <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="26"></circle><path d="M15 27.5l7 7 15-16"></path></svg>
           </div>
-          <h1 class="done-rise" id="success-title">You’re all set, <span data-out="firstname">{{ $invitee['firstname'] }}</span></h1>
-          <p class="plain-lede done-rise" style="--rise:.55s">Your place at HCDC 2027 is confirmed. We’ve sent a confirmation email to <b data-out="email">{{ $invitee['email'] }}</b> with your QR code and what to do next.</p>
+          <h1 class="done-rise" id="success-title">You’re all set, {{ $invite->firstname }}</h1>
+          <p class="plain-lede done-rise" style="--rise:.55s">Your place at HCDC 2027 is confirmed. We’ve sent a confirmation email to <b>{{ $invite->email }}</b> with your QR code and what to do next.</p>
           <p class="done-note done-rise" style="--rise:.6s">Can’t find it? Check your spam or promotions folder.</p>
           <div class="done-actions done-rise" style="--rise:.7s">
             <a class="button-gold" href="{{ url('/') }}#programme">Explore the programme <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
@@ -179,29 +195,8 @@
   </section>
 @endsection
 
-@if ($invitee)
+@if ($state === 'done')
 @push('scripts')
-<script>
-  (function () {
-    const form = document.getElementById('registration-form');
-    const success = document.getElementById('registration-success');
-    const value = (name) => form.elements[name].value.trim();
-
-    // Front-end demo: validate in the browser, then show the confirmation.
-    // TODO: post to /api/code_summary and /api/final_save once wired up.
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (!form.checkValidity()) { form.reportValidity(); return; }
-      HCDC.loading(event.submitter || form.querySelector('[type="submit"]')).then(() => {
-        document.querySelectorAll('[data-out]').forEach((el) => { el.textContent = value(el.dataset.out); });
-        document.getElementById('registration-step').hidden = true;
-        document.querySelector('.plain-crumbs').hidden = true;
-        success.classList.add('is-done');
-        success.focus();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-    });
-  })();
-</script>
+<script>document.getElementById('registration-success').focus({ preventScroll: true });</script>
 @endpush
 @endif

@@ -13,6 +13,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
-        // \App\Models\User::factory(10)->create();
+        // Roles and permissions every admin page checks; safe to run again.
+        $this->call(RolesAndPermissionsSeeder::class);
+
+        // Local admin account (refuses to run in production).
+        if (! app()->environment('production')) {
+            $this->call(LocalAdminSeeder::class);
+        }
     }
 }
