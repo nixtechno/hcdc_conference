@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rule;
 
 /**
  * bcommz → Invitations. Staff enter a guest's details and pick their pass type; the invite gets a
@@ -151,23 +150,6 @@ class InviteController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
-            'type' => ['required', Rule::in(Invite::TYPES)],
-            'title' => ['nullable', 'string', 'max:20'],
-            'firstname' => ['required', 'string', 'max:100'],
-            'lastname' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:190'],
-            'contactnumber' => ['nullable', 'string', 'max:40'],
-            'position' => ['nullable', 'string', 'max:190'],
-            'organisation' => ['nullable', 'string', 'max:190'],
-            'address' => ['nullable', 'string', 'max:190'],
-            'city' => ['nullable', 'string', 'max:120'],
-            'state' => ['nullable', 'string', 'max:120'],
-            'location' => ['nullable', 'string', 'max:120'],
-            'note' => ['nullable', 'string', 'max:1000'],
-        ], [], [
-            'firstname' => 'first name', 'lastname' => 'last name', 'contactnumber' => 'phone number',
-            'position' => 'designation', 'location' => 'country', 'type' => 'pass type',
-        ]);
+        return $request->validate(Invite::rules(), [], Invite::attributeNames());
     }
 }

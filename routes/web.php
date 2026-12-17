@@ -336,6 +336,10 @@ Route::post('/registration', [\App\Http\Controllers\RegistrationController::clas
 // bcommz → Invitations: personal invitations with a registration code, printed or emailed.
 // The older bulk access codes (code_others) work alongside these.
 Route::middleware(['auth'])->group(function () {
+    // Bulk upload: before the resource so 'import' isn't read as an invite id.
+    Route::get('invites/import', [\App\Http\Controllers\InviteImportController::class, 'create'])->name('invites.import');
+    Route::get('invites/import/template', [\App\Http\Controllers\InviteImportController::class, 'template'])->name('invites.import.template');
+    Route::post('invites/import', [\App\Http\Controllers\InviteImportController::class, 'store'])->name('invites.import.store');
     Route::resource('invites', 'InviteController');
     Route::get('invites/{invite}/letter', [\App\Http\Controllers\InviteController::class, 'letter'])->name('invites.letter');
     Route::get('invites/{invite}/preview', [\App\Http\Controllers\InviteController::class, 'preview'])->name('invites.preview');

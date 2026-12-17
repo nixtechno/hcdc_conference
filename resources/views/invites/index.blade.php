@@ -8,7 +8,10 @@
       <h2><strong>Invitations</strong></h2>
       <p class="inv-sub">Personal invitations with a registration code. Print the letter or email it to the guest.</p>
     </div>
-    <a href="{{ route('invites.create') }}" class="btn btn-primary"><i class="fa fa-plus"></i> New invitation</a>
+    <div>
+      <a href="{{ route('invites.import') }}" class="btn btn-default"><i class="fa fa-upload"></i> Bulk upload</a>
+      <a href="{{ route('invites.create') }}" class="btn btn-primary"><i class="fa fa-plus"></i> New invitation</a>
+    </div>
   </div>
 
   @include('invites.partials.flash')
