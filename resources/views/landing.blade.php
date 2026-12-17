@@ -67,7 +67,7 @@
       font-weight: 800;
       letter-spacing: -.02em;
     }
-    .brand img { display: block; width: auto; height: 44px; }
+    .brand img { display: block; width: auto; height: 58px; }
     .brand small {
       display: block;
       margin-top: 3px;
@@ -92,7 +92,8 @@
     .content {
       position: absolute;
       z-index: 2;
-      inset: 50% auto auto 50%;
+      /* Centred, then nudged down so the text clears the floating nav. */
+      inset: calc(50% + clamp(20px, 5vh, 52px)) auto auto 50%;
       width: min(880px, calc(100% - 44px));
       transform: translate(-50%, -50%);
       color: var(--white);
@@ -896,7 +897,7 @@
         padding: 7px 17px;
         gap: 8px;
       }
-      .brand img { height: 38px; }
+      .brand img { height: 46px; }
       .brand { font-size: .66rem; }
       .brand small { font-size: .55rem; }
       .content {
@@ -980,7 +981,7 @@
     }
 
     @media (max-height: 720px) and (min-width: 621px) {
-      .content { top: 47%; }
+      .content { top: calc(50% + 40px); }
       h1 { font-size: clamp(4.4rem, 8.5vw, 7.4rem); }
       .intro { line-height: 1.4; }
       .actions { margin-top: 16px; }
@@ -1075,7 +1076,7 @@
           </article>
 
           <article class="story-image-card scale-in" data-reveal style="--delay:.08s">
-            <img src="assets/conference-conversation.jpg" alt="African delegates listening during a conference in Lagos" loading="lazy">
+            <img src="assets/host-community-canoe.jpg" alt="A girl in a red dress paddles a wooden canoe past homes in a waterside community" loading="lazy" style="object-position: 40% 58%">
             <div class="image-copy" data-reveal style="--delay:.28s">
               <span>Inside the programme</span>
               <h3>One room.<br>Many perspectives.</h3>

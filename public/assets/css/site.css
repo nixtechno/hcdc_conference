@@ -115,7 +115,7 @@ h1, h2 {
   margin: 0 auto;
 }
 .site-brand { display: block; flex: none; }
-.site-brand img { display: block; width: auto; height: 42px; }
+.site-brand img { display: block; width: auto; height: 54px; }
 .site-nav { display: flex; align-items: center; gap: clamp(16px, 2.2vw, 30px); }
 .site-nav a { text-decoration: none; font-size: .79rem; font-weight: 700; white-space: nowrap; }
 .site-nav a:hover, .site-nav a:focus-visible, .site-nav a[aria-current="page"] { color: var(--green); }
@@ -186,7 +186,7 @@ h1, h2 {
 
 @media (max-width: 620px) {
   .site-header { padding: 10px 14px; }
-  .site-brand img { height: 36px; }
+  .site-brand img { height: 44px; }
   .site-header-cta { min-height: 40px; padding: 0 14px; font-size: .74rem; }
   .site-footer { padding-left: 14px; padding-right: 14px; }
   .footer-main { grid-template-columns: 1fr; gap: 36px; }
