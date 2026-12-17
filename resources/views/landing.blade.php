@@ -596,9 +596,10 @@
       border-radius: 99px;
       background: linear-gradient(90deg, var(--gold), rgba(229,189,85,.12));
     }
+    /* Portrait, like the programme pages, so a page fills the frame and the viewer's toolbar shows. */
     .flipbook-frame {
       position: relative;
-      aspect-ratio: 3 / 2;
+      aspect-ratio: 3 / 4;
       background: #061b16;
       overflow: hidden;
     }
@@ -691,22 +692,23 @@
     .speakers-heading p { max-width: 470px; margin: 0 0 5px; color: #5f6a65; font-size: .96rem; line-height: 1.7; }
     .speakers-heading p a, .partners-section .speakers-heading p a { color: var(--green); font-weight: 700; }
 
-    /* Call for speakers: a short invitation that links to the speaker registration page. */
-    .speak-callout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(32px, 5vw, 72px); align-items: center; padding: clamp(32px, 5vw, 64px); border-radius: 26px; background: var(--paper-warm); }
-    .speak-copy h2 { margin: 0 0 18px; font-size: clamp(2.4rem, 4.4vw, 4rem); line-height: 1; letter-spacing: -.025em; }
-    .speak-copy h2 span { color: #99681e; }
-    .speak-copy p { max-width: 520px; margin: 0; color: var(--muted); font-size: .98rem; line-height: 1.75; }
-    .speak-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 30px; }
-    .speak-button { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 28px; border-radius: 999px; background: var(--green); color: var(--white); text-decoration: none; font-size: .86rem; font-weight: 800; transition: transform .2s ease, background .2s ease; }
-    .speak-button svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .speak-button:hover, .speak-button:focus-visible { background: var(--green-deep); transform: translateY(-2px); }
-    .speak-actions small { color: var(--muted); font-size: .78rem; }
-    .speak-tracks { padding: clamp(24px, 3vw, 32px); border-radius: 20px; background: var(--white); }
-    .speak-tracks h3 { margin: 0 0 6px; font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-    .speak-tracks ul { margin: 0; padding: 0; list-style: none; }
-    .speak-tracks li { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--rule); font-size: .88rem; font-weight: 700; }
-    .speak-tracks li:last-child { border-bottom: 0; padding-bottom: 0; }
-    .speak-tracks li span { flex: none; color: var(--muted); font-size: .74rem; font-weight: 600; }
+    /* Sliding row (speakers): items drift right to left and pause on hover or focus.
+       Without JS or with reduced motion they are swipeable rows. --per-view sets how many fit across. */
+    .marquee { --gap: 16px; --per-view: 5; --wrap: min(var(--content-width), calc(100vw - 48px)); margin-top: 52px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+    .marquee.is-running { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+    .marquee-track { display: flex; gap: var(--gap); width: max-content; }
+    .marquee.is-running .marquee-track { animation: marquee-scroll var(--marquee-duration, 36s) linear infinite; }
+    .marquee.is-running:hover .marquee-track,
+    .marquee.is-running:focus-within .marquee-track { animation-play-state: paused; }
+    /* --marquee-distance is one full set of items in pixels, measured by the script. */
+    @keyframes marquee-scroll { to { transform: translateX(var(--marquee-distance, calc(-50% - var(--gap) / 2))); } }
+    .marquee-track > * { flex: 0 0 calc((var(--wrap) - (var(--per-view) - 1) * var(--gap)) / var(--per-view)); scroll-snap-align: start; }
+    .speaker-card { margin: 0; overflow: hidden; border-radius: 20px; background: #f7f8f5; }
+    .speaker-photo { aspect-ratio: 1; overflow: hidden; background: #edf1ec; }
+    .speaker-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+    .speaker-card figcaption { padding: 14px 16px 16px; }
+    .speaker-card h3 { margin: 0 0 4px; font-size: 1rem; line-height: 1.3; letter-spacing: -.02em; }
+    .speaker-card p { margin: 0; color: #66716c; font-size: .76rem; line-height: 1.45; }
 
     .overview-section { padding: clamp(56px, 6vw, 92px) 24px; background: #faf9f5; }
     .overview-layout { display: grid; grid-template-columns: 45% 1fr; gap: 6%; align-items: center; }
@@ -875,8 +877,9 @@
       .why-visual { width: auto; min-height: 560px; margin: 0; }
       .programme-heading, .speakers-heading { grid-template-columns: 1fr; gap: 24px; }
       .programme-layout { grid-template-columns: 1fr; }
+      .flipbook-column { width: 100%; max-width: 460px; margin: 0 auto; }
       .tracks-band { grid-template-columns: 1fr; gap: 32px; }
-      .speak-callout { grid-template-columns: 1fr; }
+      .speaker-carousel { --per-view: 3; }
       .partners-grid { grid-template-columns: repeat(3, 1fr); }
       .exhibition-card::before { background: linear-gradient(90deg, rgba(6,27,22,.95) 0%, rgba(6,27,22,.82) 52%, rgba(6,27,22,.3) 100%); }
       .overview-layout { grid-template-columns: 39% 1fr; gap: 4%; }
@@ -952,9 +955,9 @@
       .tracks-band { margin-top: 56px; padding: 26px 20px; }
       .track-row { grid-template-columns: 1fr; gap: 10px; }
       .track-row > div { padding-left: 0; }
-      .speak-callout { padding: 26px 20px; border-radius: 20px; }
-      .speak-button { width: 100%; justify-content: center; }
-      .speak-tracks { padding: 20px 18px; }
+      .marquee { --wrap: calc(100vw - 28px); margin-top: 38px; }
+      .speaker-carousel { --gap: 12px; --per-view: 2; }
+      .speaker-card figcaption { padding: 12px; }
       .partners-grid { grid-template-columns: repeat(2, 1fr); margin-top: 38px; }
       .partners-grid div { height: 108px; }
       .partners-grid img { height: 64px; }
@@ -1218,28 +1221,42 @@
 
     <section class="speakers-section" id="speakers" aria-labelledby="speakers-title">
       <div class="speakers-wrap">
-        <div class="speak-callout">
-          <div class="speak-copy from-left" data-reveal>
-            <span class="section-kicker">Call for speakers</span>
-            <h2 id="speakers-title">Want to speak at <span>HCDC 2027?</span></h2>
-            <p>We are looking for trustees, practitioners, regulators, researchers and community leaders with evidence and practical lessons to share on host community development under the Petroleum Industry Act.</p>
-            <div class="speak-actions">
-              <a class="speak-button" href="{{ route('speaker.registration') }}">Apply to speak <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-              <small>Applications are reviewed by the programme committee.</small>
-            </div>
+        <header class="speakers-heading">
+          <div class="from-left" data-reveal>
+            <span class="section-kicker">NIES speakers</span>
+            <h2 id="speakers-title">Featured speakers</h2>
           </div>
-          <div class="speak-tracks from-right" data-reveal style="--delay:.08s">
-            <h3>Breakout tracks</h3>
-            <ul>
-              <li>Inclusion: Prosperity for All <span>Main Hall</span></li>
-              <li>Sustainability: Sustaining the Promise <span>Main Hall</span></li>
-              <li>Governance &amp; Trustee Effectiveness <span>Hall A</span></li>
-              <li>Delivering the Promise <span>Hall A</span></li>
-              <li>Energy Security &amp; Transition <span>Hall B</span></li>
-              <li>Climate Resilience &amp; Well-being <span>Hall B</span></li>
-            </ul>
+          <p class="from-right" data-reveal style="--delay:.08s">Have evidence or practical lessons on host community development to share? <a href="{{ route('speaker.registration') }}">Apply to speak at HCDC 2027</a>.</p>
+        </header>
+
+        <section class="marquee speaker-carousel" aria-label="Speakers" tabindex="0" data-seconds-per-item="6">
+          <div class="marquee-track">
+            <figure class="speaker-card">
+              <div class="speaker-photo"><img src="assets/nies/lokpobiri.jpg" alt="" loading="lazy"></div>
+              <figcaption><h3>Sen. Heineken Lokpobiri</h3><p>Minister of State for Petroleum Resources (Oil)</p></figcaption>
+            </figure>
+            <figure class="speaker-card">
+              <div class="speaker-photo"><img src="assets/nies/eyesan.jpg" alt="" loading="lazy"></div>
+              <figcaption><h3>Mrs. Oritsemryiwa Eyesan</h3><p>Commission Chief Executive, NUPRC</p></figcaption>
+            </figure>
+            <figure class="speaker-card">
+              <div class="speaker-photo"><img src="assets/nies/ojulari.jpg" alt="" loading="lazy"></div>
+              <figcaption><h3>Engr. Bashir Bayo Ojulari</h3><p>Group CEO, NNPC</p></figcaption>
+            </figure>
+            <figure class="speaker-card">
+              <div class="speaker-photo"><img src="assets/nies/verheijen.jpg" alt="" loading="lazy"></div>
+              <figcaption><h3>Mrs. Olu Arowolo Verheijen</h3><p>Special Adviser to the President on Energy</p></figcaption>
+            </figure>
+            <figure class="speaker-card">
+              <div class="speaker-photo"><img src="assets/nies/ogbe.jpg" alt="" loading="lazy"></div>
+              <figcaption><h3>Engr. Felix Omatsola Ogbe</h3><p>Executive Secretary, NCDMB</p></figcaption>
+            </figure>
+            <figure class="speaker-card">
+              <div class="speaker-photo"><img src="assets/nies/omogiafo.jpg" alt="" loading="lazy"></div>
+              <figcaption><h3>Dr. Owen D. Omogiafo, OON</h3><p>President and Group CEO, Transcorp Group</p></figcaption>
+            </figure>
           </div>
-        </div>
+        </section>
       </div>
     </section>
       </div>
@@ -1351,6 +1368,57 @@
         video.pause();
         setButton(true);
       }
+    });
+
+    const marquees = Array.from(document.querySelectorAll('.marquee'));
+    // Each loop slides the row left by exactly one set of items, measured in pixels from the
+    // first item to its first copy, then restarts on the copy that now sits in the same place.
+    // (Sliding by half the track's width overshot in Safari, which sizes the track wider than
+    // its items, so the row ran out and left a blank band before jumping back.)
+    function measureMarquee(marquee) {
+      const track = marquee.querySelector('.marquee-track');
+      const firstCopy = track.querySelector(':scope > [aria-hidden="true"]');
+      const distance = `${track.firstElementChild.getBoundingClientRect().left - firstCopy.getBoundingClientRect().left}px`;
+      if (marquee.style.getPropertyValue('--marquee-distance') === distance) return;
+      marquee.style.setProperty('--marquee-distance', distance);
+      // Restart the animation so every browser picks up the new distance.
+      marquee.classList.remove('is-running');
+      void track.offsetWidth;
+      marquee.classList.add('is-running');
+    }
+    function startMarquee(marquee) {
+      if (reduceMotion.matches || marquee.classList.contains('is-running')) return;
+      const track = marquee.querySelector('.marquee-track');
+      const items = Array.from(track.children);
+      const first = items[0];
+      const last = items[items.length - 1];
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const setWidth = last.offsetLeft + last.offsetWidth + gap - first.offsetLeft;
+      // Enough copies that the row never runs out while one set slides past; screen readers and Tab skip them.
+      const copies = Math.max(1, Math.ceil(marquee.clientWidth / setWidth));
+      for (let i = 0; i < copies; i++) {
+        items.forEach((item) => {
+          const copy = item.cloneNode(true);
+          copy.setAttribute('aria-hidden', 'true');
+          copy.inert = true;
+          track.append(copy);
+        });
+      }
+      marquee.style.setProperty('--marquee-duration', `${items.length * Number(marquee.dataset.secondsPerItem || 5)}s`);
+      marquee.scrollLeft = 0;
+      measureMarquee(marquee);
+    }
+    function stopMarquee(marquee) {
+      marquee.querySelectorAll('.marquee-track > [aria-hidden="true"]').forEach((copy) => copy.remove());
+      marquee.style.removeProperty('--marquee-distance');
+      marquee.classList.remove('is-running');
+    }
+    reduceMotion.addEventListener('change', () => marquees.forEach(reduceMotion.matches ? stopMarquee : startMarquee));
+    marquees.forEach(startMarquee);
+    let marqueeResize;
+    window.addEventListener('resize', () => {
+      clearTimeout(marqueeResize);
+      marqueeResize = setTimeout(() => marquees.filter((m) => m.classList.contains('is-running')).forEach(measureMarquee), 200);
     });
   </script>
 @endpush

@@ -10,6 +10,47 @@ class Invite extends Model
     /** Pass types an invite can carry. Stored on the profile in lower case, as the older flow does. */
     public const TYPES = ['Delegate', 'VIP', 'Speaker', 'Exhibitor', 'Media', 'Guest', 'Diplomat', 'Visitor'];
 
+    /** The 36 states and the FCT, for the registration form's State list. */
+    public const NIGERIAN_STATES = [
+        'Abia',
+        'Adamawa',
+        'Akwa Ibom',
+        'Anambra',
+        'Bauchi',
+        'Bayelsa',
+        'Benue',
+        'Borno',
+        'Cross River',
+        'Delta',
+        'Ebonyi',
+        'Edo',
+        'Ekiti',
+        'Enugu',
+        'Federal Capital Territory',
+        'Gombe',
+        'Imo',
+        'Jigawa',
+        'Kaduna',
+        'Kano',
+        'Katsina',
+        'Kebbi',
+        'Kogi',
+        'Kwara',
+        'Lagos',
+        'Nasarawa',
+        'Niger',
+        'Ogun',
+        'Ondo',
+        'Osun',
+        'Oyo',
+        'Plateau',
+        'Rivers',
+        'Sokoto',
+        'Taraba',
+        'Yobe',
+        'Zamfara',
+    ];
+
     /** Characters for codes: no 0/O or 1/I/L, so codes read back clearly from print. */
     private const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 

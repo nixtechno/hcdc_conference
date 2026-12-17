@@ -7,6 +7,7 @@ use App\Models\Invite;
 use App\Models\Profile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -60,23 +61,21 @@ class RegistrationController extends Controller
         }
 
         $data = $request->validate([
-            'title' => ['nullable', 'string', 'max:20'],
+            'title' => ['required', 'string', 'max:20'],
             'firstname' => ['required', 'string', 'max:100'],
             'lastname' => ['required', 'string', 'max:100'],
-            'position' => ['required', 'string', 'max:190'],
-            'organisation' => ['required', 'string', 'max:190'],
             'email' => ['required', 'email', 'max:190'],
-            'contactnumber' => ['required', 'string', 'max:40'],
-            'address' => ['required', 'string', 'max:190'],
-            'city' => ['required', 'string', 'max:120'],
-            'state' => ['required', 'string', 'max:120'],
-            'location' => ['required', 'string', 'max:120'],
+            'position' => ['nullable', 'string', 'max:190'],
+            'organisation' => ['nullable', 'string', 'max:190'],
+            'location' => ['nullable', Rule::in(['Nigeria'])],
+            'state' => ['nullable', Rule::in(Invite::NIGERIAN_STATES)],
+            'address' => ['nullable', 'string', 'max:190'],
             'consent' => ['accepted'],
         ], [
             'consent.accepted' => 'Please confirm that these details are correct.',
         ], [
             'firstname' => 'first name', 'lastname' => 'last name', 'position' => 'designation',
-            'contactnumber' => 'phone number', 'location' => 'country', 'state' => 'state or region',
+            'location' => 'country',
         ]);
         unset($data['consent']);
 
@@ -93,6 +92,9 @@ class RegistrationController extends Controller
             }
             $profile->type = strtolower($invite->type);
             $profile->tracking_code = $invite->code;
+            // The form no longer asks for these; keep what staff entered on the invite.
+            $profile->contactnumber = $invite->contactnumber;
+            $profile->city = $invite->city;
             $profile->badge_count = 0;
             $profile->approval = 1;
             $profile->save();

@@ -25,6 +25,9 @@
   #registration-success { padding-top: clamp(24px, 6vw, 72px); }
   #registration-success:focus { outline: none; }
   .field-error { margin: 0; color: #a2401b; font-size: .8rem; }
+  .req { color: #c62828; font-weight: 800; }
+  .opt { color: var(--muted, #6b746f); font-weight: 500; font-size: .92em; }
+  .req-note { margin: 0 0 18px; color: var(--muted, #6b746f); font-size: .8rem; }
   .field [aria-invalid="true"] { border-color: #c4572f; }
   .form-alert { margin: 28px 0 0; padding: 14px 18px; border-left: 3px solid #c4572f; background: #fbf1ec; color: #7a2f14; font-size: .88rem; line-height: 1.55; }
   @media (max-width: 620px) { .code-row { flex-direction: column; } }
@@ -83,24 +86,26 @@
           @csrf
           <input type="hidden" name="code" value="{{ $code }}">
 
+          <p class="req-note"><span class="req" aria-hidden="true">*</span> Required</p>
+
           <fieldset class="plain-group">
             <legend>Name</legend>
             <div class="form-fields cols-3">
                 <div class="field">
-                  <label for="title">Title</label>
-                  <select id="title" name="title" {!! $err('title') !!}>
+                  <label for="title">Title <span class="req" aria-hidden="true">*</span></label>
+                  <select id="title" name="title" required{!! $err('title') !!}>
                     @include('site.partials.title-options', ['selected' => $val('title')])
                   </select>
                   @error('title')<p class="field-error" id="title-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
-                  <label for="firstname">First name</label>
-                  <input id="firstname" name="firstname" value="{{ $val('firstname') }}" autocomplete="given-name" required{!! $err('firstname') !!}>
+                  <label for="firstname">First name <span class="req" aria-hidden="true">*</span></label>
+                  <input id="firstname" name="firstname" autocomplete="given-name" value="{{ $val('firstname') }}" required{!! $err('firstname') !!}>
                   @error('firstname')<p class="field-error" id="firstname-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
-                  <label for="lastname">Last name</label>
-                  <input id="lastname" name="lastname" value="{{ $val('lastname') }}" autocomplete="family-name" required{!! $err('lastname') !!}>
+                  <label for="lastname">Last name <span class="req" aria-hidden="true">*</span></label>
+                  <input id="lastname" name="lastname" autocomplete="family-name" value="{{ $val('lastname') }}" required{!! $err('lastname') !!}>
                   @error('lastname')<p class="field-error" id="lastname-error">{{ $message }}</p>@enderror
                 </div>
             </div>
@@ -110,13 +115,13 @@
             <legend>Organisation</legend>
             <div class="form-fields">
                 <div class="field">
-                  <label for="position">Designation / position</label>
-                  <input id="position" name="position" value="{{ $val('position') }}" autocomplete="organization-title" required{!! $err('position') !!}>
+                  <label for="position">Designation / position <span class="opt">(optional)</span></label>
+                  <input id="position" name="position" autocomplete="organization-title" value="{{ $val('position') }}"{!! $err('position') !!}>
                   @error('position')<p class="field-error" id="position-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
-                  <label for="organisation">Organisation</label>
-                  <input id="organisation" name="organisation" value="{{ $val('organisation') }}" autocomplete="organization" required{!! $err('organisation') !!}>
+                  <label for="organisation">Organisation <span class="opt">(optional)</span></label>
+                  <input id="organisation" name="organisation" autocomplete="organization" value="{{ $val('organisation') }}"{!! $err('organisation') !!}>
                   @error('organisation')<p class="field-error" id="organisation-error">{{ $message }}</p>@enderror
                 </div>
             </div>
@@ -126,14 +131,9 @@
             <legend>Contact</legend>
             <div class="form-fields">
                 <div class="field">
-                  <label for="email">Email address</label>
-                  <input id="email" name="email" type="email" value="{{ $val('email') }}" autocomplete="email" required{!! $err('email') !!}>
+                  <label for="email">Email address <span class="req" aria-hidden="true">*</span></label>
+                  <input id="email" name="email" type="email" autocomplete="email" value="{{ $val('email') }}" required{!! $err('email') !!}>
                   @error('email')<p class="field-error" id="email-error">{{ $message }}</p>@enderror
-                </div>
-                <div class="field">
-                  <label for="contactnumber">Phone number</label>
-                  <input id="contactnumber" name="contactnumber" type="tel" value="{{ $val('contactnumber') }}" autocomplete="tel" required{!! $err('contactnumber') !!}>
-                  @error('contactnumber')<p class="field-error" id="contactnumber-error">{{ $message }}</p>@enderror
                 </div>
             </div>
           </fieldset>
@@ -141,27 +141,27 @@
           <fieldset class="plain-group">
             <legend>Address</legend>
             <div class="form-fields">
-                <div class="field span-2">
-                  <label for="address">Street address</label>
-                  <input id="address" name="address" value="{{ $val('address') }}" autocomplete="street-address" required{!! $err('address') !!}>
-                  @error('address')<p class="field-error" id="address-error">{{ $message }}</p>@enderror
+                <div class="field">
+                  <label for="location">Country <span class="opt">(optional)</span></label>
+                  <select id="location" name="location" autocomplete="country-name"{!! $err('location') !!}>
+                    <option value="Nigeria" selected>Nigeria</option>
+                  </select>
+                  @error('location')<p class="field-error" id="location-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
-                  <label for="city">City / town</label>
-                  <input id="city" name="city" value="{{ $val('city') }}" autocomplete="address-level2" required{!! $err('city') !!}>
-                  @error('city')<p class="field-error" id="city-error">{{ $message }}</p>@enderror
-                </div>
-                <div class="field">
-                  <label for="state">State / region</label>
-                  <input id="state" name="state" value="{{ $val('state') }}" autocomplete="address-level1" required{!! $err('state') !!}>
+                  <label for="state">State <span class="opt">(optional)</span></label>
+                  <select id="state" name="state" autocomplete="address-level1"{!! $err('state') !!}>
+                    <option value="">Select state</option>
+                    @foreach (\App\Models\Invite::NIGERIAN_STATES as $state)
+                      <option {{ $val('state') === $state ? 'selected' : '' }}>{{ $state }}</option>
+                    @endforeach
+                  </select>
                   @error('state')<p class="field-error" id="state-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field span-2">
-                  <label for="location">Country</label>
-                  <select id="location" name="location" autocomplete="country-name" required{!! $err('location') !!}>
-                    @include('site.partials.country-options', ['selected' => $val('location')])
-                  </select>
-                  @error('location')<p class="field-error" id="location-error">{{ $message }}</p>@enderror
+                  <label for="address">Street address <span class="opt">(optional)</span></label>
+                  <input id="address" name="address" autocomplete="street-address" value="{{ $val('address') }}"{!! $err('address') !!}>
+                  @error('address')<p class="field-error" id="address-error">{{ $message }}</p>@enderror
                 </div>
             </div>
           </fieldset>

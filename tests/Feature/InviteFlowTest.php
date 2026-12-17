@@ -33,7 +33,7 @@ class InviteFlowTest extends TestCase
             'type' => 'VIP', 'title' => 'Hon', 'firstname' => 'Test', 'lastname' => 'Guest',
             'email' => 'test.guest@example.com', 'contactnumber' => '+234 800 000 0000',
             'position' => 'Chair', 'organisation' => 'Example Trust', 'address' => '1 Example Road',
-            'city' => 'Abuja', 'state' => 'FCT', 'location' => 'Nigeria',
+            'city' => 'Abuja', 'state' => 'Federal Capital Territory', 'location' => 'Nigeria',
         ];
     }
 
@@ -69,6 +69,28 @@ class InviteFlowTest extends TestCase
         $this->actingAs($admin)->get(route('invites.preview', $invite))->assertOk()->assertSee($invite->code)->assertSee('/registration?code='.$invite->code, false);
         $this->actingAs($admin)->get(route('invites.letter', $invite))->assertOk()->assertSee('Letter of invitation')->assertSee($invite->code);
         $this->assertNotNull($invite->fresh()->printed_at);
+    }
+
+    public function test_only_title_names_and_email_are_required(): void
+    {
+        Mail::fake();
+        $invite = new Invite($this->guest());
+        $invite->code = Invite::generateCode();
+        $invite->save();
+
+        $this->post('/registration', ['code' => $invite->code, 'consent' => '1'])
+            ->assertSessionHasErrors(['title', 'firstname', 'lastname', 'email'])
+            ->assertSessionDoesntHaveErrors(['position', 'organisation', 'address', 'state', 'location']);
+
+        $this->post('/registration', ['code' => $invite->code, 'consent' => '1', 'title' => 'Mr', 'firstname' => 'A', 'lastname' => 'B', 'email' => 'a.b@example.com', 'state' => 'Atlantis'])
+            ->assertSessionHasErrors('state');
+
+        $this->post('/registration', ['code' => $invite->code, 'consent' => '1', 'title' => 'Mr', 'firstname' => 'A', 'lastname' => 'B', 'email' => 'a.b@example.com'])
+            ->assertRedirect(route('registration'));
+
+        $profile = DB::table('profiles')->where('tracking_code', $invite->code)->first();
+        $this->assertSame('+234 800 000 0000', $profile->contactnumber);
+        $this->assertNull($profile->organisation);
     }
 
     public function test_guest_registers_with_the_invite_code(): void
