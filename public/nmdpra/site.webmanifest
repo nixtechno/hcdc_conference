@@ -1,0 +1,13 @@
+{
+  "name": "West Africa Refined Fuel Market Conference",
+  "short_name": "WA Fuel Market Conference",
+  "description": "2nd Edition — Abuja, Nigeria, 11–12 August 2026. Convened by NMDPRA, WARF and S&P Global Commodity Insights.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f2f3",
+  "theme_color": "#1d2d3d",
+  "icons": [
+    { "src": "favicon/icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "favicon/icon512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

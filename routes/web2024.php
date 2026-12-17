@@ -1,0 +1,380 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+// use App\Http\Controllers\ProfileController;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider within a group which
+| contains the "web" middleware group. Now create something great!
+|
+*/
+
+Route::get('/clear-cache', function () {
+    try {
+        Artisan::call('cache:clear');
+        Artisan::call('route:clear');
+        Artisan::call('config:clear');
+        Artisan::call('view:clear');
+        Artisan::call('clear-compiled');
+        return 'Cache cleared successfully!';
+    } catch (\Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
+// Route::get('/', function () {
+//     return view('welcome');
+// });
+
+Route::get('getMail', 'EmailController@mail');
+
+
+
+Route::get('/cong', function () {return view('frontend/congratulations');});
+Route::get('/register2023', 'FrontController@forefront');
+//Route::get('/register2025', 'FrontController@front2024');
+Route::post('pre_register', 'FrontController@pre_register2024')->name('pre_register');
+
+Route::get('registerold', function () {
+    return view('frontend/index');
+});
+
+Route::get('congrats', function () {
+    return view('congrats');
+});
+
+Route::get('/banker', 'FrontController@bank');
+
+Auth::routes();
+
+Route::get('/home', 'HomeController@index')->name('home');
+Route::get('/email', 'HomeController@email')->name('email');
+
+Route::get('/create-symlink', function () {
+    symlink(storage_path('public/storage'), public_path('storage'));
+    echo "Symlink Created. Thanks";
+});
+
+
+
+Route::get('/page', function () {
+    return view('layouts.page');
+});
+Route::get('social-share', 'SocialShareController@index');
+Route::post('webhooks/stripe', 'StripePaymentController@webhook');
+Route::get('stripesd', 'StripePaymentController@index');
+Route::post('stripe', 'StripePaymentController@stripePost')->name('stripe.post');
+Route::post('stripes', 'StripePaymentController@prestripePost')->name('stripepre');
+Route::post('updateSpns', 'CodeController@updateSpns')->name('updateSpns');
+Route::resource('/attendance', 'AttendanceController');
+
+Route::get('searchscan', 'AttendanceController@storeajax')->name('scanajax');
+
+// Route::resource('/project', 'ProjectController');
+Route::resource('/profiles', 'ProfileController');
+Route::resource('/attendance', 'AttendanceController');
+Route::get('/general_attendance', 'AttendanceController@general');
+Route::get('/plenary_attendance', 'AttendanceController@general2');
+Route::get('events_attend', 'EventController@event_attend');
+Route::resource('events', 'EventController');
+Route::resource('code', 'CodeController');
+Route::post('custom_update', 'CodeController@custom_update')->name('custom_update');
+Route::get('code_others', 'CodeController@others');
+
+Route::get('code_others2', ['uses' => 'CodeController@others2', 'as' => 'code.king']);
+Route::post('privilege', 'CodeController@privilege')->name('privilege');
+Route::post('codeAuth', 'CodeController@codeAuth')->name('codeAuth');
+Route::post('codeAuth2', 'CodeController@codeAuth2')->name('codeAuth2');
+Route::post('ngaCodeAuth', 'CodeController@ngaCodeAuth')->name('ngaCodeAuth');
+Route::get('codeCheck', 'CodeController@codeCheck');
+Route::get('codeCheck2', 'CodeController@codeCheck2');
+Route::post('codeIn', 'CodeController@codeIn')->name('codeIn');
+Route::post('ihaveacode', 'CodeController@ihaveacode')->name('ihaveacode');
+Route::post('save_final', 'CodeController@save_final')->name('save_final');
+Route::post('certify', 'PrintController@certify')->name('certify');
+Route::post('sponsor_save', 'CodeController@sponsor_save_final')->name('sponsor_save_final');
+Route::get('catalogue', 'CodeController@catalogue');
+Route::post('cat', 'CodeController@catalogue_create')->name('cat');
+// Route::get('/tranzaxtns', 'FinanceController@pyments');
+
+Route::get('/project_dashboard', 'DashboardController@preindex');
+Route::get('/dashboard_staff', 'DashboardController@staff');
+Route::get('/realtime', 'DashboardController@realtime')->name('realtime');
+// getting data for realtime view
+Route::get('viplive', 'DashboardController@realtimeAjax')->name('viplive');
+Route::get('vipalive', 'DashboardController@realtimeAttendance')->name('vipalive');
+Route::get('realtimetable', 'DashboardController@realTimeAjaxTable')->name('realtimetable');
+
+// Route::get('/profiles_trash', 'ProfileController@trash');
+Route::POST('/getProfile', 'AttendanceController@getProfileData');
+Route::get('/printBadge/{profile}', 'ProfileController@printBadge');
+Route::get('/certificate/{profile}', 'ProfileController@printCertificate');
+Route::get('/printBulk/{profile}', 'PrintController@printBulk');
+
+
+// Route::get('/', 'SearchController@index');
+Route::get('/searchs', 'SearchController@searchs');
+
+Route::get('/eventAttend/{event}', 'EventController@eventAttend');
+Route::get('onsite', 'PrintController@index');
+Route::get('print/{profile}', 'PrintController@printBadge');
+Route::get('settings', 'ProfileController@settings');
+// Route::get('settings2', 'ProfileController@settings2');
+
+Route::POST('followup', 'FileuploadController@invoice_verify')->name('followup.post');
+Route::POST('successup', 'FileuploadController@index');
+Route::post('move', 'ProfileController@move')->name('move');
+Route::post('pricing', 'TransaxtnsController@price_store')->name('pricing');
+Route::get('search', function () {
+    return view('search');
+});
+
+Route::get('site-register', 'SiteAuthController@siteRegister');
+Route::post('site-register', 'SiteAuthController@siteRegisterPost');
+
+
+
+
+
+
+
+
+
+Route::post('payment', 'PayPalController@payment')->name('payment');
+Route::get('cancel', 'PayPalController@cancel')->name('payment.cancel');
+Route::get('payment/success', 'PayPalController@success')->name('payment.success');
+
+
+
+
+
+
+
+
+
+
+// Route::delete('users/{user}', 'UserController@destroy');
+//File Upload
+//Route::get('/images', 'ImageController@getImages')->name('images');
+//Route::post('/upload', 'ImageController@postUpload')->name('uploadfile');
+
+//Route::get('/getexhibit/{blockid}', 'SmsController@getdata')->name('getexhibit');
+
+// Route::resource('/space', 'SpaceController');
+
+Route::get('attendance', ['uses' => 'AttendanceController@index', 'as' => 'attnd.index']);
+Route::get('hmspr', 'AttendanceController@hmspr');
+Route::get('badge_activity', ['uses' => 'BadgeController@index', 'as' => 'btch.index']);
+Route::get('onsite', ['uses' => 'PrintController@index', 'as' => 'us.index']);
+Route::get('bulk_print', ['uses' => 'PrintController@bulk_print', 'as' => 'bulk.print']);
+Route::get('assign_event', ['uses' => 'EventController@aindex', 'as' => 'assign.index']);
+Route::get('profile', ['uses' => 'ProfileController@index', 'as' => 'profile.index']);
+Route::get('pregistration', ['uses' => 'ProfileController@pregistration', 'as' => 'profile.pregistration']);
+Route::get('profiles_approve', ['uses' => 'ProfileController@pendingProfiles', 'as' => 'pending']);
+Route::get('pdfview', array('as' => 'pdfview', 'uses' => 'AttendanceController@pdfview'));
+Route::resource('exhibitions', 'ExhibitionController');
+Route::get('exhibitbook/{}', 'ExhibitionController@exhibitbook');
+Route::get('buyform/{}/buyform', 'ExhibitionController@buyform');
+Route::get('prebuyform/{id}/', 'ExhibitionController@prebuy')->name('preform');
+Route::get('updateblockform/{id}', 'ExhibitionController@updateblockform');
+Route::post('/updateblocks', 'ExhibitionController@updateExhibitStore')->name('updateStoreExhibit');
+Route::post('approveExhibition', 'ExhibitionController@updateApproval');
+Route::post('uploadexhibition', 'ExhibitionController@updateexhibitor')->name('uploadexhibit');
+
+
+
+
+
+Route::post('/pay', 'PaymentController@redirectToGateway')->name('pay');
+Route::get('/payment/callback', 'PaymentController@handleGatewayCallback');
+Route::post('/payme', 'OmnipayController@pay')->name('payme');
+Route::get('success', 'OmnipayController@success');
+Route::get('error', 'OmnipayController@error');
+
+
+
+
+
+
+
+Route::post('profile_front', 'FrontController@profile_create')->name('profile_front');
+Route::post('pre_reg', 'FrontController@pre_reg')->name('pre_reg');
+Route::get('visitors', 'FrontController@visitors')->name('visitors');
+Route::get('v_code', 'FrontController@v_code')->name('v_code');
+Route::post('summary/{$summ}', 'FrontController@summary');
+Route::get('register_pay', 'FrontController@pay');
+Route::get('congratulations', 'FrontController@congrats');
+
+Route::get('share', 'SocialShareController@banner');
+//////////////////////////////////////////////////////////////////////////////////////////
+//  Route::get('/', function () {return view('frontend/register2023');});              //
+ Route::get('/', 'FrontController@forefront');                            // 
+/////////////////////////////////////////////////////////////////////////////////////// 
+// Route::get('/', function () {return view('frontend.pre_register');});
+Route::post('finance_prices_update/{id}', 'TransaxtnsController@price_update')->name('price.update');
+Route::get('finance_prices_delete/{id}', 'TransaxtnsController@price_destroy');
+
+
+
+Route::get('/summ', function () {return view('frontend.summary2');});
+Route::get('/front', function () {return view('layouts.front');});
+Route::post('confirm_exhibition', function () {return view('codes.confirm_exhibition');});
+Route::get('/confirmation', function () {return view('frontend.confirmed_invoice');});
+Route::get('/sam', function () {return view('layouts.sam');});
+Route::post('file-upload', 'FileuploadController@fileUpload')->name('file.upload');
+Route::post('file-upload', 'FileuploadController@fileUploadPost')->name('file.upload.post');
+
+//Route::resource('fileuploads', 'FileuploadController');
+//Route::get('fileuploads', 'FileuploadController')->name('fileup');
+//Route::post('/upload', 'ImageController@postUpload')->name('uploadfile');
+
+Route::get('/preupload', function () {return view('frontend.track_id');});
+Route::get('exhibition_done', function () {return view('frontend.exhibitor_success');});
+// Route::get('/register_event', function () {return view('frontend.register');});
+// Route::get('/register_event', function () {return view('frontend.vip_register');});
+Route::get('/register_event', 'FrontController@vip_front');
+Route::get('/delegate_register', 'FrontController@delegate_front');
+// Route::get('/delegate_register', function () {return view('frontend.delegate');});
+Route::get('/speaker_register', function () {return view('frontend.speaker');});
+Route::get('/media_register', function () {return view('frontend.media');});
+// Route::get('/register_event', 'PostController@front');
+Route::get('tab', function () {return view('tab');});
+Route::get('/mail', 'HomeController@mail')->name('mail');
+Route::get('speakers', 'FileuploadController@speakers');
+
+// Route::group(['middleware' => ['auth']], function () {
+    Route::resource('roles', 'RoleController');
+    Route::resource('users', 'UserController');
+    Route::resource('products', 'ProductController');
+    Route::resource('/dashboard', 'DashboardController');
+    Route::get('/booth_summary', 'ExhibitionController@index');
+    Route::resource('/project', 'ProjectController');
+    Route::resource('/products', 'ProfileController');
+    // Route::get('/temp',['uses' => 'TempprofileController@index', 'as' => 'temp.index']);
+    Route::resource('/temp', 'TempprofileController');
+    Route::resource('/sponsors', 'SponsorController');
+    Route::resource('transactions', 'TransaxtnsController');
+    Route::resource('/communicate/sms', 'SmsController');
+    Route::resource('/users', 'UserController');
+    Route::get('profiles_trash', ['uses' => 'ProfileController@trash', 'as' => 'trash.index']);
+    Route::get('/sponsors_trash', 'SponsorController@trash');
+    Route::delete('sponsors/{sponsor}', 'SponsorController@destroy');
+    Route::delete('sponsorsDeleteAll', 'SponsorController@deleteAll');
+    Route::get('profile_p/{id}', 'ProfileController@delete_p');
+    Route::get('tprofile_p/{id}', 'ProfileController@pending_delete');
+    Route::get('profiles_restore/{id}', 'ProfileController@restore');
+    Route::get('profile_destroytrash/{id}', 'ProfileController@destroytrash');
+    Route::resource('/bookings', 'BookingController');
+    Route::get('export', 'ProfileController@export')->name('export');
+    Route::get('activityexport', 'ProfileController@activityexport')->name('activityexport');
+    Route::get('codesexport', 'ProfileController@codesexport')->name('codesexport');
+    Route::get('financeexport', 'ProfileController@transaxtn')->name('transaxtn');
+    Route::get('pexport', 'ProfileController@pendingexport')->name('pexport');
+    Route::post('import', 'ProfileController@import')->name('import');
+    Route::post('eimport', 'EventController@eimport')->name('eimport');
+    Route::get('exportfinance', 'TransaxtnsController@export')->name('texport');
+    Route::get('generate-pdf', 'PDFController@generatePDF');
+    Route::get('/booking/hotel', 'BookingController@booking');
+    Route::get('finance_approve', 'TransaxtnsController@approve');
+    Route::get('/communicate/email', 'SmsController@email');
+    Route::post('send_mail', 'SmsController@email_create')->name('send_mail');
+    Route::get('finance_exchange', 'TransaxtnsController@exchange_rate');
+    Route::post('finance_exchangecreate', 'TransaxtnsController@exchange_store')->name('finance_exchangecreate');
+    Route::get('finance_coupon', 'TransaxtnsController@coupon');
+    Route::get('finance_prices', 'TransaxtnsController@prices');
+    Route::get('special_events', 'TransaxtnsController@paidevents');
+    Route::post('coupons', 'TransaxtnsController@couponstore')->name('coupons');
+    Route::resource('/sponsors', 'SponsorController');
+    // Route::get('speakers', 'FileuploadController@speakers');
+    Route::get('media', 'FileuploadController@media');
+
+    Route::get('upload_invoice', ['uses' => 'FileuploadController@invoice', 'as' => 'upload.invoice']);
+    // Route::get('upload_speaker', ['uses' => 'FileuploadController@speaker', 'as' => 'upload.speaker']);
+    // Route::get('upload_media', ['uses' => 'FileuploadController@media', 'as' => 'upload.media']);
+    Route::get('upload_exhibitor', ['uses' => 'FileuploadController@exhibitor', 'as' => 'upload.exhibitor']);
+    Route::get('upload_others', ['uses' => 'FileuploadController@others', 'as' => 'upload.others']);
+    Route::get('activity', ['uses' => 'ActivitylogController@index', 'as' => 'ative.index']);
+    Route::get('sponsors', ['uses' => 'SponsorController@index', 'as' => 'spon.index']);
+    Route::get('smsfetch', ['uses' => 'SmsController@get_sms', 'as' => 'smsfetch']);
+    // Route::get('/communicate/email', function () {
+    //     return view('communicate.email');
+    // });
+    Route::resource('finance_transactions', 'TransaxtnsController');
+    
+// });
+Route::get('/dashboard_speaker', 'DashboardController@speaker');
+Route::get('speaker_profiles', ['uses' => 'ProfileController@speaker', 'as' => 'spk.profile']);
+Route::get('speaker_code', 'CodeController@speakercode');
+Route::get('/dashboard_media', 'DashboardController@media');
+Route::get('media_profiles', ['uses' => 'ProfileController@media', 'as' => 'med.profile']);
+Route::get('media_uploads', ['uses' => 'FileuploadController@mediaup', 'as' => 'media.upload']);
+Route::get('media_approve', ['uses' => 'FileuploadController@media2', 'as' => 'upload.media']);
+Route::get('media_code', 'CodeController@mediacode');
+Route::get('/dashboard_sales', 'DashboardController@sales');
+Route::get('profiles_sales', ['uses' => 'ProfileController@sales', 'as' => 'sls.profile']);
+Route::get('coupon', 'TransaxtnsController@coupon_sales');
+Route::get('sales_code', 'CodeController@salescode');
+Route::get('sponsorcode', 'CodeController@sponsorcode');
+Route::get('sponsorcsales', 'CodeController@sponsorsales');
+Route::get('sponsorsell', ['uses' => 'SponsorController@sales', 'as' => 'sales.spons']);
+Route::get('sponsor_create', 'SponsorController@salescreate');
+Route::post('store2', 'SponsorController@store2')->name('store2');
+Route::get('/dashboard_account', 'DashboardController@account');
+Route::get('profiles_account', ['uses' => 'ProfileController@account', 'as' => 'acct.profile']);
+Route::get('confirm', ['uses' => 'TransaxtnsController@account', 'as' => 'acct.confirm']);
+Route::get('confirm_temp', ['uses' => 'TempprofileController@accounts', 'as' => 'acct.temp']);
+Route::get('confirmAcc/{temp}', 'TempprofileController@acctShow');
+Route::get('exchange', 'TransaxtnsController@exchange_acc');
+Route::post('finance_exchangecreate', 'TransaxtnsController@exchange_store')->name('finance_exchangecreate');
+Route::get('account_invoice', ['uses' => 'FileuploadController@invoice_account', 'as' => 'acct.inv']);
+Route::get('/dashboard_floor', 'DashboardController@floor');
+Route::get('profiles_floor', ['uses' => 'ProfileController@floor', 'as' => 'flr.profile']);
+Route::get('floor_code', 'CodeController@floorcode');
+Route::get('/booth', 'ExhibitionController@manager');
+
+
+Route::post('approve/payment', 'TransaxtnsController@approvePayment')->name('approvePayment');
+
+// -----------
+// app views
+// -----------
+
+// CRUD events
+Route::get('/app/event', 'API\EventController@showview');
+Route::post('updateshowevent', 'API\EventController@updateEvents')->name('updateshowevent');
+Route::post('appeventcreate', 'API\EventController@store')->name('appeventcreate');
+Route::get('deletevent/{id}', 'API\EventController@destroy');
+Route::get('editevent/{id}', 'API\EventController@show');
+// CRUD agendas
+Route::get('/app/agenda', 'AgendaController@showview');
+// CRUD speakers
+Route::get('/app/speaker', 'SpeakersController@showview');
+Route::post('appspeakercreate', 'SpeakersController@store')->name('appspeakercreate');
+Route::get('editspeaker/{id}', 'SpeakersController@show');
+Route::get('deletespeaker/{id}', 'SpeakersController@destroy');
+Route::post('updatespeakers', 'SpeakersController@updateSpeaker')->name('updatespeakers');
+// CRUD app sponsors image
+Route::post('appsponsorcreate', 'API\AppSponsorsController@store')->name('appsponsorcreate');
+Route::get('appsponsor/delete/{id}', 'API\AppSponsorsController@destroy')->name('appsponsordestroy');
+// Live Stream
+Route::get('/app/stream', 'API\StreamController@showview');
+Route::post('appstreamcreate', 'API\StreamController@store')->name('appstreamcreate');
+Route::post('updatestream', 'API\StreamController@updateStream')->name('updatestream');
+Route::get('deletestream/{id}', 'API\StreamController@destroy');
+// sponsors
+Route::post('appsponsorcreate', 'API\AppSponsorsController@store')->name('appsponsorcreate');
+// news
+Route::get('/app/news', 'API\NewsController@showview');
+Route::get('newsedit/{id}', 'API\NewsController@show');
+//Route::get('newsedit', ['uses' => 'API\NewsController@show', 'as' => 'news.edit']);
+Route::post('appnewscreate', 'API\NewsController@store')->name('appnewscreate');
+Route::post('updatenews', 'API\NewsController@update')->name('updatenews');
+Route::get('deletenews/{id}', 'API\NewsController@destroy');
+// push notification
+Route::get('/app/notify', 'API\NotificationsController@showview');
+Route::post('sendnotifyapp', 'API\NotificationsController@sendPushNotification')->name('sendnotifyapp');

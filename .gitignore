@@ -1,0 +1,33 @@
+/.phpunit.cache
+/node_modules
+# /public/build
+# /public/hot
+# /public/storage
+/storage/*.key
+/vendor
+.env
+.env.backup
+.env.production
+Homestead.json
+Homestead.yaml
+auth.json
+npm-debug.log
+yarn-error.log
+/.fleet
+/.idea
+/.vscode
+
+/database/*.sqlite
+
+# Keep public/ light — only our own nmdpra assets and the essential
+# Laravel entry files are tracked; the legacy theme/media bundle is not.
+/public/*
+!/public/nmdpra
+!/public/assets
+!/public/index.php
+!/public/robots.txt
+!/public/uploads
+/public/uploads/speakers/*
+!/public/uploads/speakers/.gitkeep
+/public/uploads/agenda/*
+!/public/uploads/agenda/.gitkeep
