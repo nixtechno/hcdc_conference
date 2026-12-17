@@ -25,6 +25,13 @@
         <a href="#main">Back to top</a>
       </div>
     </div>
-    <div class="footer-bottom"><span>© 2027 Host Community Development Forum</span><span>Conference details remain subject to confirmation.</span></div>
+    <div class="footer-bottom">
+      <span>© 2027 Host Community Development Forum</span>
+      <div class="footer-producer">
+        <span>Event producers</span>
+        <img src="{{ asset('assets/brevity-anderson.png') }}" width="56" height="56" alt="Brevity Anderson" loading="lazy">
+      </div>
+      <span>Conference details remain subject to confirmation.</span>
+    </div>
   </div>
 </footer>
