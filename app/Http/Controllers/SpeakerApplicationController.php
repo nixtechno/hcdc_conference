@@ -53,7 +53,9 @@ class SpeakerApplicationController extends Controller
             'twitter' => ['nullable', 'string', 'max:60'],
             'facebook' => ['nullable', 'url', 'max:190'],
             'consent' => ['accepted'],
+            'terms' => ['accepted'],
         ] + Captcha::rules(), [
+            'terms.accepted' => 'Please accept the terms and conditions and the data protection policy.',
             'photo.mimes' => 'Upload a JPG, PNG or WebP photo.',
             'photo.max' => 'The photo must be under 5 MB.',
             'consent.accepted' => 'Please confirm the details and agree to publication if selected.',
@@ -63,7 +65,7 @@ class SpeakerApplicationController extends Controller
             'abstractq' => 'abstract', 'bio' => 'biography', 'linkedin' => 'LinkedIn link', 'facebook' => 'Facebook link',
         ]);
 
-        $application = new SpeakerApplication(collect($data)->except(['abstractq', 'photo', 'consent', Captcha::FIELD])->all());
+        $application = new SpeakerApplication(collect($data)->except(['abstractq', 'photo', 'consent', 'terms', Captcha::FIELD])->all());
         $application->abstract = $data['abstractq'];
         $application->twitter = isset($data['twitter']) ? ltrim(trim($data['twitter']), '@') : null;
         $application->photo_path = $request->file('photo')->store('speaker-photos', 'local');

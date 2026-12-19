@@ -60,7 +60,8 @@
     $$('[aria-invalid]', form).forEach((n) => n.removeAttribute('aria-invalid'));
     let first = null;
     Object.entries(errors || {}).forEach(([name, messages]) => {
-      const input = form.elements[name];
+      // Laravel reports array fields as guests.0.email; the form names them guests[0][email].
+      const input = form.elements[name] || form.elements[name.replace(/\.([^.]+)/g, '[$1]')];
       if (!input || !input.closest) return;
       input.setAttribute('aria-invalid', 'true');
       const note = Object.assign(document.createElement('p'), { className: 'field-error', textContent: messages[0] });
@@ -103,13 +104,31 @@
     const filters = $('[data-filters]', invites);
     $('[data-type]', filters).addEventListener('change', () => filters.submit());
 
-    // Email / resend in place.
+    // Email / resend: the host types the address in a small drawer.
+    const sendDrawer = $('#send-drawer');
+    const sendForm = $('[data-send-form]', sendDrawer);
+    let sendButton = null;
     $('[data-rows]', invites).addEventListener('click', (event) => {
       const button = event.target.closest('[data-send]');
       if (!button) return;
+      sendButton = button;
+      showErrors(sendForm, {}, $('[data-form-error]', sendForm));
+      $('[data-send-code]', sendDrawer).textContent = button.dataset.code;
+      $('[data-send-people]', sendDrawer).textContent = `Registers ${button.dataset.people}.`;
+      sendForm.elements.email.value = button.dataset.email || '';
+      sendDrawer.showModal();
+      sendForm.elements.email.select();
+    });
+    sendForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!sendButton) return;
+      const button = sendButton;
       const row = button.closest('tr');
-      working(button, send(button.dataset.send)).then((result) => {
+      const submit = $('button[type="submit"]', sendForm);
+      working(submit, send(button.dataset.send, { body: { email: sendForm.elements.email.value.trim() } })).then((result) => {
+        if (result.status === 422 && showErrors(sendForm, result.data.errors, $('[data-form-error]', sendForm))) return;
         if (!result.ok) { fail(result); return; }
+        sendDrawer.close();
         if (row.dataset.status === 'not_sent') {
           row.dataset.status = 'emailed';
           const pill = $('[data-pill]', row);
@@ -117,6 +136,7 @@
           pill.textContent = 'Emailed';
         }
         $('[data-when]', row).textContent = result.data.when;
+        button.dataset.email = result.data.email;
         button.lastChild.textContent = 'Resend';
         toast(result.data.message);
       });
@@ -126,6 +146,42 @@
     const newDrawer = $('#new-drawer');
     const newForm = $('#new-invite');
     newDrawer.addEventListener('close', () => showErrors(newForm, {}, $('[data-form-error]', newForm)));
+
+    // Other people on the code: one card each, named guests[n][field]. Cards renumber as people are taken off.
+    const guests = $('[data-guests]', newForm);
+    if (guests) {
+      const list = $('[data-guest-list]', guests);
+      const template = $('[data-guest-template]', guests);
+      const add = $('[data-guest-add]', guests);
+      const max = Number(guests.dataset.max) || 24;
+      let next = 0;
+      const renumber = () => {
+        $$('.guest-card', list).forEach((card, i) => { $('[data-guest-num]', card).textContent = String(i + 2); });
+        add.hidden = list.children.length >= max;
+      };
+      add.addEventListener('click', () => {
+        const card = template.content.firstElementChild.cloneNode(true);
+        const n = next++;
+        $$('[data-name]', card).forEach((input) => {
+          input.name = `guests[${n}][${input.dataset.name}]`;
+          input.id = `ng-${n}-${input.dataset.name}`;
+        });
+        $$('[data-for]', card).forEach((label) => { label.htmlFor = `ng-${n}-${label.dataset.for}`; });
+        const lead = newForm.elements.type.value;
+        if (lead) $('[data-name="type"]', card).value = lead;
+        list.append(card);
+        renumber();
+        $('[data-name="firstname"]', card).focus();
+      });
+      list.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-guest-remove]');
+        if (!button) return;
+        list.removeChild(button.closest('.guest-card'));
+        renumber();
+        add.focus();
+      });
+      newForm.addEventListener('reset', () => { list.textContent = ''; renumber(); });
+    }
     newForm.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!newForm.checkValidity()) { newForm.reportValidity(); return; }

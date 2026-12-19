@@ -55,6 +55,7 @@
   .sr-count { display: block; margin-bottom: 6px; color: var(--muted); font-size: .78rem; font-weight: 700; }
   .sr-count:focus { outline: none; }
   .sr-form .plain-consent { margin-top: 26px; }
+  .sr-form .terms-consent { margin-top: 14px; padding-top: 0; border-top: 0; }
   .sr-nav { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 24px; border-top: 1px solid var(--rule); }
   .sr-nav [hidden] { display: none; }
   .sr-nav .sr-next, .sr-nav [type="submit"] { margin-left: auto; }
@@ -219,6 +220,7 @@
             <input type="checkbox" name="consent" value="1" required>
             <span>I confirm these details are accurate and agree that, if selected, HCDC 2027 may publish my name, photo, organisation and biography.</span>
           </label>
+          @include('site.partials.terms-consent', ['termsId' => 'sr-terms'])
           <p class="form-alert" role="alert" data-form-error hidden></p>
           @include('partials.captcha')
         </fieldset>

@@ -18,6 +18,7 @@
         <div class="app-error-box" role="alert">Check the highlighted fields.</div>
       @endif
 
+      <p class="app-hint">Everything here, including the booth contact, is shown to visitors on the exhibition floor plan on the conference website.</p>
       <div class="app-logo-edit">
         <span class="app-logo" data-logo-preview>
           @if ($a->logo_path)

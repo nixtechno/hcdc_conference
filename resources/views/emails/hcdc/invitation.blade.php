@@ -2,10 +2,14 @@
 @php
   $green = '#0d3f33'; $gold = '#e5bd55'; $ink = '#13211c'; $muted = '#55635c'; $rule = '#e2e5df';
   $sans = "'Plus Jakarta Sans',Arial,Helvetica,sans-serif";
+  $people = $invite->people;
+  $passCount = count($people);
   $steps = [
     ['Enter your code.', 'Use the link above, or the registration box on the conference website.'],
-    ['Confirm your details.', 'Check or update your name, designation, organisation and address.'],
-    ['Get your QR code.', 'We’ll email it to you. Show it at accreditation to print your badge.'],
+    $passCount > 1
+      ? ['Check each person’s form.', 'Everyone listed above has a form with their details filled in. Add anything missing and confirm.']
+      : ['Confirm your details.', 'Check or update your name, designation, organisation and address.'],
+    [$passCount > 1 ? 'Everyone gets their QR code.' : 'Get your QR code.', $passCount > 1 ? 'We email each person their own badge QR code as a PDF. They show it at accreditation to print their badge.' : 'We’ll email it to you as a PDF. Show it at accreditation to print your badge.'],
   ];
 @endphp
 @section('title', 'You’re invited to HCDC 2027')
@@ -20,6 +24,18 @@
 
   <p style="margin:0 0 6px;font-size:13px;font-weight:800;color:{{ $muted }}">Your registration code</p>
   <p style="margin:0 0 14px;font-family:'Courier New',Courier,monospace;font-size:30px;font-weight:700;letter-spacing:.08em;color:{{ $green }}">{{ $invite->code }}</p>
+  @if ($passCount > 1)
+    <p style="margin:0 0 8px;font-size:14px;color:{{ $ink }}">This code registers <b>{{ $passCount }} people</b>:</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-collapse:collapse;font-size:14px">
+      @foreach ($people as $n => $person)
+        <tr>
+          <td style="padding:8px 10px 8px 0;border-top:1px solid {{ $rule }};color:{{ $muted }};width:22px;vertical-align:top">{{ $n + 1 }}.</td>
+          <td style="padding:8px 0;border-top:1px solid {{ $rule }};vertical-align:top"><b>{{ trim(($person['title'] ? $person['title'].' ' : '').$person['firstname'].' '.$person['lastname']) }}</b>@if ($person['organisation'] || $person['position'])<br><span style="color:{{ $muted }};font-size:13px">{{ implode(' · ', array_filter([$person['position'], $person['organisation']])) }}</span>@endif</td>
+          <td align="right" style="padding:8px 0 8px 10px;border-top:1px solid {{ $rule }};color:{{ $green }};font-weight:700;white-space:nowrap;vertical-align:top">{{ $person['type'] }}</td>
+        </tr>
+      @endforeach
+    </table>
+  @endif
   <p style="margin:0 0 6px">Enter this code on the conference website to confirm your details. <a href="{{ $registerUrl }}" style="color:{{ $green }};font-weight:800;text-decoration:underline;text-decoration-color:{{ $gold }};text-underline-offset:4px">Complete your registration →</a></p>
   <p style="margin:0 0 30px;font-size:13px;color:{{ $muted }}">Link not working? Open the conference website, choose Registration and enter the code above.</p>
 
@@ -42,4 +58,4 @@
     </tr>
   </table>
 @endsection
-@section('footnote', 'This invitation and its code are personal to you. Please don’t forward this email.')
+@section('footnote', $passCount > 1 ? 'This code is for the people listed above only. Please share it only with them.' : 'This invitation and its code are personal to you. Please don’t forward this email.')

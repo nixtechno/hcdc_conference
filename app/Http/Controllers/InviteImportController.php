@@ -33,6 +33,7 @@ class InviteImportController extends Controller
         'state' => 'State',
         'location' => 'Country',
         'note' => 'Note (staff only)',
+        'group' => 'Group',
     ];
 
     private const MAX_ROWS = InviteImport::MAX_ROWS;
@@ -76,10 +77,12 @@ class InviteImportController extends Controller
             ['One guest per row on the Invitations sheet. Leave the heading row as it is.'],
             ['Columns marked * are required: Pass type, First name, Last name and Email.'],
             ['Pass type must be one of: '.implode(', ', Invite::TYPES).'.'],
+            ['Group (optional): give people who register with one code the same group name, e.g. "Example Trust team". The first row of a group gets the letter and the code; everyone in the group is on that code and gets their own badge.'],
+            ['Leave Group blank and each row gets its own code. One code can register up to '.Invite::MAX_PASSES.' people.'],
             ['Country is left as Nigeria when blank.'],
             ['Each email address can appear once, and not for a guest who already has an invitation.'],
             ['Note is for staff only; the guest never sees it.'],
-            ['Up to '.self::MAX_ROWS.' guests per file. A registration code is created for each guest on upload.'],
+            ['Up to '.self::MAX_ROWS.' guests per file. A registration code is created for each guest, or each group, on upload.'],
             [''],
             ['If any row has a problem, nothing is created: the upload page lists the problems by row number.'],
         ];

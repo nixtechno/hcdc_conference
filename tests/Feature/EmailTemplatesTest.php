@@ -38,7 +38,26 @@ class EmailTemplatesTest extends TestCase
         $invite->code = 'HCDC-TEST1';
         $invite->id = 1;
         $this->assertHcdcTemplate($this->render(new InvitationMail($invite)), 'Letter of invitation', 'You’re invited to HCDC 2027');
-        $this->assertHcdcTemplate($this->render(new RegistrationConfirmedMail($invite)), 'Registration confirmed', 'You’re registered, Ada');
+        $profile = new \App\Models\Profile();
+        foreach (['title' => 'Mrs', 'firstname' => 'Ada', 'lastname' => 'Guest', 'email' => 'ada@example.com', 'type' => 'delegate', 'tracking_code' => 'HCDC-TEST1'] as $k => $v) {
+            $profile->{$k} = $v;
+        }
+        $html = $this->render(new RegistrationConfirmedMail($profile));
+        $this->assertHcdcTemplate($html, 'Registration confirmed', 'You’re registered, Ada');
+        $this->assertStringContainsString('HCDC-2027-badge-HCDC-TEST1.pdf', $html);
+
+        $group = new Invite(['type' => 'VIP', 'firstname' => 'Ada', 'lastname' => 'Guest', 'email' => 'ada@example.com']);
+        $group->code = 'HCDC-TEST2';
+        $group->id = 2;
+        $group->setGuests([
+            ['type' => 'Delegate', 'firstname' => 'Bola', 'lastname' => 'Second', 'email' => 'bola@example.com', 'organisation' => 'Example Trust'],
+            ['type' => 'Media', 'firstname' => 'Chika', 'lastname' => 'Third', 'email' => 'chika@example.com'],
+        ]);
+        $html = $this->render(new InvitationMail($group));
+        $this->assertStringContainsString('This code registers <b>3 people</b>', $html);
+        $this->assertStringContainsString('Bola Second', $html);
+        $this->assertStringContainsString('Example Trust', $html);
+        $this->assertStringContainsString('Chika Third', $html);
 
         $application = new SpeakerApplication(['title' => 'Dr', 'firstname' => 'Ngozi', 'lastname' => 'Speaker', 'email' => 'ngozi@example.com', 'talk_title' => 'Trust funds that last', 'track' => 'governance', 'format' => 'Talk']);
         $this->assertHcdcTemplate($this->render(new SpeakerApplicationReceivedMail($application)), 'Speaker application', 'Thank you for applying to speak');

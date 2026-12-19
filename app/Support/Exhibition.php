@@ -40,10 +40,16 @@ class Exhibition
         return 'Stand '.$id.' · Type '.self::type($id).' · '.self::area($id).' m²';
     }
 
+    /** Stands that are free to request: not allocated to anyone yet. */
+    public static function freeStandIds(): array
+    {
+        return array_values(array_diff(self::standIds(), StandAllocation::pluck('stand')->all()));
+    }
+
     /** Values the public stand request form accepts for "Preferred stand". */
     public static function preferenceOptions(): array
     {
-        return array_merge(['Any Type A', 'Any Type B'], self::standIds());
+        return array_merge(['Any Type A', 'Any Type B'], self::freeStandIds());
     }
 
     /**
@@ -85,11 +91,35 @@ class Exhibition
         return ['stands' => (object) $stands->all(), 'requests' => $requests->values()->all()];
     }
 
-    /** Allocated stands for the public exhibition page: [id => company or null until claimed]. */
+    /**
+     * Allocated stands for the public exhibition page: [id => null until claimed, then the booth
+     * profile the exhibitor fills in on the exhibitor portal].
+     */
     public static function publicAllocations(): array
     {
-        return StandAllocation::get(['stand', 'status', 'company'])
-            ->mapWithKeys(fn ($a) => [$a->stand => $a->status === StandAllocation::CLAIMED ? $a->company : null])
+        return StandAllocation::get()
+            ->mapWithKeys(fn (StandAllocation $a) => [$a->stand => $a->status === StandAllocation::CLAIMED ? self::boothProfile($a) : null])
             ->all();
+    }
+
+    /** What the public sees of a claimed booth. Images are served by ExhibitionBoothController. */
+    public static function boothProfile(StandAllocation $a): array
+    {
+        $media = fn ($path) => route('exhibition.booth.media', ['stand' => $a->stand, 'file' => basename($path)]);
+
+        return [
+            'company' => $a->company,
+            'website' => $a->website,
+            'site' => $a->website ? preg_replace('#^https?://(www\.)?#i', '', rtrim($a->website, '/')) : null,
+            'about' => $a->about,
+            'logo' => $a->logo_path ? $media($a->logo_path) : null,
+            'photos' => array_map($media, $a->photos ?: []),
+            'contact' => array_filter([
+                'name' => $a->booth_contact_name,
+                'role' => $a->booth_contact_role,
+                'email' => $a->booth_contact_email,
+                'phone' => $a->booth_contact_phone,
+            ]),
+        ];
     }
 }

@@ -59,7 +59,7 @@ class CaptchaTest extends TestCase
 
         NoCaptcha::shouldReceive('verifyResponse')->once()->andReturn(true);
         $this->postJson('/exhibit/stand-request', [
-            'company' => 'Example Ltd', 'contact_name' => 'A Person', 'email' => 'captcha.stand@example.com', 'phone' => '0800', 'g-recaptcha-response' => 'good',
+            'company' => 'Example Ltd', 'contact_name' => 'A Person', 'email' => 'captcha.stand@example.com', 'phone' => '0800', 'g-recaptcha-response' => 'good', 'terms' => '1',
         ])->assertOk();
         $this->assertSame(1, StandRequest::where('email', 'captcha.stand@example.com')->count());
     }
@@ -119,7 +119,10 @@ class CaptchaTest extends TestCase
         $invite->save();
 
         $this->from('/registration?code='.$invite->code)->post('/registration', [
-            'code' => $invite->code, 'title' => 'Mrs', 'firstname' => 'Ada', 'lastname' => 'Guest', 'email' => 'captcha.guest@example.com', 'consent' => '1',
+            'code' => $invite->code, 'consent' => '1', 'terms' => '1', 'people' => [[
+                'title' => 'Mrs', 'firstname' => 'Ada', 'lastname' => 'Guest', 'gender' => 'Female', 'email' => 'captcha.guest@example.com',
+                'position' => 'Lead', 'organisation' => 'Example Trust', 'location' => 'Nigeria', 'state' => 'Lagos',
+            ]],
         ])->assertSessionHasErrors('g-recaptcha-response');
         $this->assertNull($invite->fresh()->registered_at);
     }
@@ -129,7 +132,7 @@ class CaptchaTest extends TestCase
         $allocation = new StandAllocation(['stand' => 'B38', 'company' => 'Example Co', 'contact_name' => 'A Person', 'email' => 'captcha.claim@example.com']);
         $allocation->claim_code = StandAllocation::generateCode();
         $allocation->save();
-        $details = ['claim_code' => $allocation->claim_code, 'company' => 'Example Co', 'contact_name' => 'A Person', 'email' => 'captcha.claim@example.com'];
+        $details = ['claim_code' => $allocation->claim_code, 'company' => 'Example Co', 'contact_name' => 'A Person', 'email' => 'captcha.claim@example.com', 'terms' => '1'];
 
         // Straight to step 2, skipping the robot check: refused.
         $this->postJson('/exhibitor-portal/claim', $details)->assertStatus(422)->assertJsonValidationErrors('claim_code');

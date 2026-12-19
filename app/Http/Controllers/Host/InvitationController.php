@@ -52,39 +52,55 @@ class InvitationController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate(Invite::rules(), [], Invite::attributeNames());
+        $data = $request->validate(Invite::rules() + [
+            'send_to' => ['nullable', 'email', 'max:190'],
+        ], [
+            'guests.*.email.distinct' => 'Each person needs their own email address.',
+            'guests.*.email.different' => 'Use a different email address from person 1.',
+        ], Invite::attributeNames() + ['send_to' => 'email address to send the code to']);
         $data['location'] = $data['location'] ?? 'Nigeria';
 
         $invite = new Invite($data);
+        $invite->setGuests($data['guests'] ?? null);
         $invite->code = Invite::generateCode();
         $invite->create_user_id = Auth::id();
         $invite->save();
 
+        $people = count($invite->people);
+        $for = $people > 1 ? " for {$people} people" : '';
         if ($request->input('then') === 'email') {
-            if ($this->email($invite)) {
-                return $this->done("Invitation created. Code <b>{$invite->code}</b> was emailed to <b>".e($invite->email).'</b>.');
+            $to = $data['send_to'] ?? $invite->email;
+            if ($this->email($invite, $to)) {
+                return $this->done("Invitation created{$for}. Code <b>{$invite->code}</b> was emailed to <b>".e($to).'</b>.');
             }
 
             return $this->done("Invitation created with code <b>{$invite->code}</b>, but the email couldn’t be sent. Check the mail settings, then use Email on the invitation.", 'error');
         }
 
-        return $this->done("Invitation created with code <b>{$invite->code}</b>. Email it when you’re ready.");
+        return $this->done("Invitation created{$for} with code <b>{$invite->code}</b>. Email it when you’re ready.");
     }
 
-    public function send(Invite $invite)
+    /** Email the code to the address the host enters (the invitee's own by default). */
+    public function send(Request $request, Invite $invite)
     {
         if ($invite->is_registered) {
-            return response()->json(['message' => 'This guest has already registered.'], 422);
+            return response()->json(['message' => 'This code has already been used to register.'], 422);
         }
+        $to = $request->validate(
+            ['email' => ['required', 'email', 'max:190']],
+            ['email.required' => 'Enter the email address to send the code to.'],
+            ['email' => 'email address']
+        )['email'];
 
         $again = $invite->emailed_at !== null;
-        if (! $this->email($invite)) {
+        if (! $this->email($invite, $to)) {
             return response()->json(['message' => 'The email couldn’t be sent. Check the mail settings and try again.'], 500);
         }
 
         return response()->json([
-            'message' => 'Invitation '.($again ? 'resent' : 'emailed').' to <b>'.e($invite->email).'</b>.',
-            'when' => 'Emailed '.$invite->emailed_at->format('j M'),
+            'message' => 'Invitation '.($again ? 'resent' : 'emailed').' to <b>'.e($to).'</b>.',
+            'when' => 'Emailed '.$invite->emailed_at->format('j M').' to '.$to,
+            'email' => $to,
         ]);
     }
 
@@ -150,16 +166,17 @@ class InvitationController extends Controller
         return $this->done("<b>{$count} {$noun} imported.</b> They’re under Not sent: email or print them from the list.", 'success', 'not_sent');
     }
 
-    private function email(Invite $invite): bool
+    private function email(Invite $invite, ?string $to = null): bool
     {
+        $to = $to ?: $invite->email;
         try {
-            Mail::to($invite->email, $invite->full_name)->send(new InvitationMail($invite));
+            Mail::to($to, strcasecmp($to, (string) $invite->email) === 0 ? $invite->full_name : null)->send(new InvitationMail($invite));
         } catch (\Throwable $e) {
             Log::error('Invitation email failed for invite '.$invite->id.': '.$e->getMessage());
 
             return false;
         }
-        $invite->forceFill(['emailed_at' => now(), 'email_count' => $invite->email_count + 1])->save();
+        $invite->forceFill(['emailed_at' => now(), 'email_count' => $invite->email_count + 1, 'sent_to' => strtolower($to)])->save();
 
         return true;
     }

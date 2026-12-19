@@ -66,7 +66,9 @@ class ExhibitorPortalController extends Controller
             'contact_name' => ['required', 'string', 'max:190'],
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['required', 'email', 'max:190'],
-        ], [], ['contact_name' => 'contact person']);
+            'terms' => ['accepted'],
+        ], ['terms.accepted' => 'Please accept the terms and conditions and the data protection policy.'], ['contact_name' => 'contact person']);
+        unset($data['terms']);
         $allocation = $this->allocationForCode($request);
         if ((int) $request->session()->get(self::CLAIM_KEY) !== $allocation->id) {
             throw ValidationException::withMessages(['claim_code' => 'Enter your claim code again to continue.']);

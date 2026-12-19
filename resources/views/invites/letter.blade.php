@@ -32,6 +32,11 @@
   .code-value { margin: 0; white-space: nowrap; font: 700 22pt/1 'Courier New', Courier, monospace; letter-spacing: .08em; color: var(--green); }
   .code-how { margin: 0; font-size: 9.5pt; color: var(--muted); }
   .code-how b { color: var(--ink); }
+  .people { width: 100%; margin: 0 0 6mm; border-collapse: collapse; font-size: 10pt; }
+  .people td { padding: 2mm 0; border-top: 1px solid var(--rule); vertical-align: top; }
+  .people td span { display: block; font-size: 9pt; color: var(--muted); }
+  .people .n { width: 7mm; color: var(--muted); }
+  .people .t { text-align: right; font-weight: 700; color: var(--green); white-space: nowrap; }
   ol { margin: 0 0 6mm; padding-left: 5mm; }
   ol li { margin-bottom: 1.5mm; padding-left: 1mm; }
   .sign { margin-top: 8mm; }
@@ -80,13 +85,27 @@
       <p class="code-how">Go to <b>{{ preg_replace('#^https?://#', '', url('/registration')) }}</b> and enter this code to confirm your details.</p>
     </div>
 
+    @php $people = $invite->people; @endphp
+    @if (count($people) > 1)
+      <p style="margin-bottom: 2mm">This code registers <b>{{ count($people) }} people</b>:</p>
+      <table class="people">
+        @foreach ($people as $n => $person)
+          <tr>
+            <td class="n">{{ $n + 1 }}.</td>
+            <td><b>{{ trim(($person['title'] ? $person['title'].' ' : '').$person['firstname'].' '.$person['lastname']) }}</b>@if ($person['organisation'] || $person['position'])<span>{{ implode(' · ', array_filter([$person['position'], $person['organisation']])) }}</span>@endif</td>
+            <td class="t">{{ $person['type'] }}</td>
+          </tr>
+        @endforeach
+      </table>
+    @endif
+
     <ol>
       <li><b>Enter your code</b> on the conference website.</li>
-      <li><b>Confirm your details:</b> name, designation, organisation and address.</li>
-      <li><b>Receive your QR code</b> by email, and show it at accreditation to print your badge.</li>
+      <li><b>Confirm your details:</b> name, designation, organisation and address{{ count($people) > 1 ? ', for each person listed' : '' }}.</li>
+      <li><b>{{ count($people) > 1 ? 'Everyone receives their own QR code' : 'Receive your QR code' }}</b> by email{{ count($people) > 1 ? ' and shows it' : ', and show it' }} at accreditation to print {{ count($people) > 1 ? 'their' : 'your' }} badge.</li>
     </ol>
 
-    <p>This invitation and its code are personal to you. We look forward to welcoming you to Abuja.</p>
+    <p>{{ count($people) > 1 ? 'This code is for the people listed above only.' : 'This invitation and its code are personal to you.' }} We look forward to welcoming you to Abuja.</p>
 
     <div class="sign">
       <p style="margin:0">Yours faithfully,</p>

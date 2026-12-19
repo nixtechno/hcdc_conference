@@ -54,6 +54,7 @@
   .xp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
   .xp-actions form { margin: 0; }
   .xp-hint { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
+  .xp-terms .plain-consent { padding-top: 0; border-top: 0; font-size: .82rem; }
   .xp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .xp .req { color: #c62828; font-weight: 800; }
   .xp .opt { color: var(--muted); font-weight: 500; font-size: .92em; }
@@ -173,6 +174,7 @@
               <input id="claim-email" name="email" type="email" autocomplete="email" required maxlength="190" aria-describedby="claim-email-hint">
               <p class="xp-hint" id="claim-email-hint">You’ll sign in with this email. Your claim code becomes your access code.</p>
             </div>
+            <div class="field xp-terms">@include('site.partials.terms-consent', ['termsId' => 'claim-terms'])</div>
             <p class="xp-error" role="alert" data-details-error hidden></p>
             <button class="button-gold" type="submit" data-loading-text="Claiming stand…">Claim stand {!! $arrow !!}</button>
           </form>
@@ -309,7 +311,7 @@
         if (!result.ok) {
           const errors = result.data.errors || {};
           let first = null;
-          ['company', 'contact_name', 'phone', 'email'].forEach((name) => {
+          ['company', 'contact_name', 'phone', 'email', 'terms'].forEach((name) => {
             if (!errors[name]) return;
             const input = detailsForm.elements[name];
             input.setAttribute('aria-invalid', 'true');

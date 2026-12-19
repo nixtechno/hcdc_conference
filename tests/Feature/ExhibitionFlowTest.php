@@ -35,7 +35,61 @@ class ExhibitionFlowTest extends TestCase
         return $overrides + [
             'company' => 'Example Solar Ltd', 'contact_name' => 'Kemi Adebayo', 'email' => 'kemi.stand@example.com',
             'phone' => '+234 800 000 0000', 'sector' => 'Energy', 'preferred_stand' => 'B20', 'requirements' => 'Power at the back',
+            'terms' => '1',
         ];
+    }
+
+    private function freeStand(): string
+    {
+        // Not B20: the flow tests use that one.
+        return collect(\App\Support\Exhibition::freeStandIds())->first(fn ($id) => $id[0] === 'B' && $id !== 'B20');
+    }
+
+    public function test_stand_requests_need_the_terms_and_a_free_stand(): void
+    {
+        $this->postJson('/exhibit/stand-request', $this->requestData(['terms' => null]))
+            ->assertStatus(422)->assertJsonValidationErrors('terms');
+
+        $taken = $this->freeStand();
+        $allocation = new StandAllocation(['stand' => $taken, 'company' => 'Example Co', 'contact_name' => 'A Person', 'email' => 'taken.'.uniqid().'@example.com']);
+        $allocation->claim_code = StandAllocation::generateCode();
+        $allocation->save();
+
+        $this->get('/exhibit')->assertOk()->assertDontSee('<option value="'.$taken.'">', false)->assertSee('<option value="'.$this->freeStand().'">', false);
+        $this->postJson('/exhibit/stand-request', $this->requestData(['preferred_stand' => $taken]))
+            ->assertStatus(422)->assertJsonValidationErrors('preferred_stand');
+    }
+
+    public function test_claimed_booths_show_their_profile_on_the_floor_plan(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $stand = $this->freeStand();
+        $allocation = new StandAllocation(['stand' => $stand, 'company' => 'Example Booth Ltd', 'contact_name' => 'A Person', 'email' => 'booth.'.uniqid().'@example.com']);
+        $allocation->claim_code = StandAllocation::generateCode();
+        $allocation->save();
+
+        // Allocated but not claimed: no profile, and its files aren't served.
+        $this->get('/exhibit')->assertSee('"'.$stand.'":null', false);
+
+        $dir = 'exhibitor-booths/'.$allocation->id;
+        \Illuminate\Support\Facades\Storage::disk('local')->put($dir.'/logo.png', 'png');
+        \Illuminate\Support\Facades\Storage::disk('local')->put($dir.'/photo-1.jpg', 'jpg');
+        \Illuminate\Support\Facades\Storage::disk('local')->put($dir.'/old.jpg', 'jpg');
+        $this->get(route('exhibition.booth.media', [$stand, 'logo.png']))->assertNotFound();
+
+        $allocation->forceFill([
+            'status' => StandAllocation::CLAIMED, 'claimed_at' => now(), 'website' => 'https://www.example.com/',
+            'about' => 'We build mini-grids.', 'logo_path' => $dir.'/logo.png', 'photos' => [$dir.'/photo-1.jpg'],
+            'booth_contact_name' => 'Ada Example', 'booth_contact_email' => 'ada.booth@example.com',
+        ])->save();
+
+        $this->get('/exhibit')->assertOk()
+            ->assertSee('Example Booth Ltd')->assertSee('We build mini-grids.')->assertSee('ada.booth@example.com')
+            ->assertSee(json_encode(route('exhibition.booth.media', [$stand, 'logo.png'])), false);
+        $this->get(route('exhibition.booth.media', [$stand, 'logo.png']))->assertOk();
+        $this->get(route('exhibition.booth.media', [$stand, 'photo-1.jpg']))->assertOk();
+        // Only the current logo and photos are served.
+        $this->get(route('exhibition.booth.media', [$stand, 'old.jpg']))->assertNotFound();
     }
 
     public function test_visitors_send_a_stand_request(): void
@@ -100,10 +154,13 @@ class ExhibitionFlowTest extends TestCase
         $this->postJson('/exhibitor-portal/claim/check', ['claim_code' => $typed])
             ->assertOk()->assertJson(['stand' => 'B20', 'company' => 'Example Solar Ltd', 'email' => 'kemi.stand@example.com']);
         $this->postJson('/exhibitor-portal/claim', ['claim_code' => $typed, 'company' => 'Example Solar Nigeria Ltd', 'contact_name' => 'Kemi Adebayo', 'email' => 'kemi.stand@example.com'])
+            ->assertStatus(422)->assertJsonValidationErrors('terms');
+        $this->postJson('/exhibitor-portal/claim/check', ['claim_code' => $typed])->assertOk();
+        $this->postJson('/exhibitor-portal/claim', ['claim_code' => $typed, 'company' => 'Example Solar Nigeria Ltd', 'contact_name' => 'Kemi Adebayo', 'email' => 'kemi.stand@example.com', 'terms' => '1'])
             ->assertOk()->assertJson(['stand' => 'B20']);
         $this->assertSame(StandAllocation::CLAIMED, $allocation->fresh()->status);
         Mail::assertSent(StandClaimedMail::class, fn ($mail) => $mail->hasTo('kemi.stand@example.com') && $mail->allocation->is($allocation));
-        $this->get('/exhibit')->assertSee('"B20":"Example Solar Nigeria Ltd"', false);
+        $this->get('/exhibit')->assertSee('"B20":{"company":"Example Solar Nigeria Ltd"', false);
 
         // A used code can't be claimed again.
         $this->postJson('/exhibitor-portal/claim/check', ['claim_code' => $allocation->claim_code])

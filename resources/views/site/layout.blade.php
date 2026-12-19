@@ -42,6 +42,7 @@
   </main>
 
   @include('site.partials.footer')
+  @include('site.partials.cookie-banner')
 
   <script src="{{ asset('assets/js/site.js') }}?v={{ filemtime(public_path('assets/js/site.js')) }}"></script>
   @stack('scripts')

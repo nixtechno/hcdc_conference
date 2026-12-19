@@ -131,6 +131,71 @@ class HostAdminPagesTest extends TestCase
         $this->actingAs($admin)->get('/host/invitations')->assertSee($invite->code)->assertSee('was emailed to', false);
     }
 
+    public function test_one_invitation_can_carry_several_people(): void
+    {
+        Mail::fake();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->postJson('/host/invitations', [
+            'type' => 'VIP', 'firstname' => 'Group', 'lastname' => 'Lead', 'email' => 'group.lead@example.com', 'organisation' => 'Example Trust',
+            'then' => 'email', 'send_to' => 'secretariat@example.com',
+            'guests' => [
+                ['type' => 'Delegate', 'title' => 'Mr', 'firstname' => 'Bola', 'lastname' => 'Second', 'email' => 'Bola.Second@example.com', 'position' => 'Treasurer'],
+                ['type' => 'Media', 'firstname' => 'Chika', 'lastname' => 'Third', 'email' => 'chika.third@example.com', 'contactnumber' => '+234 800 000 0003'],
+            ],
+        ])->assertOk();
+
+        $invite = Invite::where('email', 'group.lead@example.com')->firstOrFail();
+        $this->assertSame(['VIP', 'Delegate', 'Media'], $invite->pass_list);
+        $this->assertSame('bola.second@example.com', $invite->people[1]['email']);
+        $this->assertSame('Treasurer', $invite->people[1]['position']);
+        $this->assertSame('secretariat@example.com', $invite->sent_to);
+        // The code goes to the address the host typed, not to each person.
+        Mail::assertSent(InvitationMail::class, 1);
+        Mail::assertSent(InvitationMail::class, fn ($mail) => $mail->hasTo('secretariat@example.com'));
+        $this->actingAs($admin)->get('/host/invitations')->assertSee('3 people · 1 VIP, 1 Delegate, 1 Media');
+        $this->actingAs($admin)->get(route('invites.letter', $invite))->assertSee('This code registers <b>3 people</b>', false)->assertSee('Chika Third');
+
+        // Each extra person needs a pass type, a name and an email of their own.
+        $this->actingAs($admin)->postJson('/host/invitations', [
+            'type' => 'VIP', 'firstname' => 'Too', 'lastname' => 'Few', 'email' => 'too.few@example.com',
+            'guests' => [
+                ['type' => 'Wizard', 'firstname' => '', 'lastname' => 'X', 'email' => 'too.few@example.com'],
+                ['type' => 'Delegate', 'firstname' => 'A', 'lastname' => 'B', 'email' => 'same@example.com'],
+                ['type' => 'Delegate', 'firstname' => 'C', 'lastname' => 'D', 'email' => 'SAME@example.com'],
+            ],
+        ])->assertStatus(422)->assertJsonValidationErrors(['guests.0.type', 'guests.0.firstname', 'guests.0.email', 'guests.1.email', 'guests.2.email']);
+        $this->actingAs($admin)->postJson('/host/invitations', [
+            'type' => 'VIP', 'firstname' => 'Too', 'lastname' => 'Many', 'email' => 'too.many@example.com',
+            'guests' => array_map(fn ($n) => ['type' => 'Delegate', 'firstname' => 'P', 'lastname' => (string) $n, 'email' => "p{$n}@example.com"], range(1, Invite::MAX_PASSES)),
+        ])->assertStatus(422)->assertJsonValidationErrors('guests');
+        $this->assertSame(0, Invite::whereIn('email', ['too.few@example.com', 'too.many@example.com'])->count());
+
+        // A single-person invitation stays as it was.
+        $this->assertSame(['Delegate'], $this->invite()->pass_list);
+    }
+
+    public function test_bulk_upload_groups_rows_into_one_code(): void
+    {
+        $admin = $this->admin();
+        $csv = "Pass type,First name,Last name,Email,Organisation,Group
+VIP,Amina,Bello,amina.group@example.com,Example Trust,Example Trust team
+Delegate,Chidi,Okafor,chidi.solo@example.com,,
+Delegate,Bola,Second,bola.group@example.com,,example trust team
+Media,Chika,Third,chika.group@example.com,,Example Trust team
+";
+        $check = $this->actingAs($admin)->post('/host/invitations/import/check', ['file' => UploadedFile::fake()->createWithContent('guests.csv', $csv)], ['Accept' => 'application/json'])
+            ->assertOk()->assertJson(['ready' => 4, 'problems' => []]);
+        $this->actingAs($admin)->postJson('/host/invitations/import', ['token' => $check->json('token')])->assertOk();
+
+        $group = Invite::where('email', 'amina.group@example.com')->firstOrFail();
+        $this->assertSame(['VIP', 'Delegate', 'Media'], $group->pass_list);
+        $this->assertSame(['amina.group@example.com', 'bola.group@example.com', 'chika.group@example.com'], array_column($group->people, 'email'));
+        $this->assertSame(['Delegate'], Invite::where('email', 'chidi.solo@example.com')->firstOrFail()->pass_list);
+        // Group members are on the lead's code, not invitations of their own.
+        $this->assertSame(0, Invite::whereIn('email', ['bola.group@example.com', 'chika.group@example.com'])->count());
+    }
+
     public function test_new_invitation_reports_missing_fields(): void
     {
         $this->actingAs($this->admin())->postJson('/host/invitations', ['type' => 'Nobody', 'firstname' => 'A'])
@@ -143,10 +208,16 @@ class HostAdminPagesTest extends TestCase
         $invite = $this->invite();
         $admin = $this->admin();
 
-        $this->actingAs($admin)->postJson(route('host.invites.send', $invite))->assertOk()->assertJsonFragment(['when' => 'Emailed '.now()->format('j M')]);
-        $this->actingAs($admin)->postJson(route('host.invites.send', $invite))->assertOk();
+        // The host types the address each time.
+        $this->actingAs($admin)->postJson(route('host.invites.send', $invite))->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->actingAs($admin)->postJson(route('host.invites.send', $invite), ['email' => $invite->email])->assertOk()
+            ->assertJsonFragment(['when' => 'Emailed '.now()->format('j M').' to '.$invite->email]);
+        $this->actingAs($admin)->postJson(route('host.invites.send', $invite), ['email' => 'office@example.com'])->assertOk();
         $this->assertSame(2, $invite->fresh()->email_count);
+        $this->assertSame('office@example.com', $invite->fresh()->sent_to);
         Mail::assertSent(InvitationMail::class, 2);
+        Mail::assertSent(InvitationMail::class, fn ($mail) => $mail->hasTo('office@example.com'));
+        $this->actingAs($admin)->get('/host/invitations')->assertSee('data-email="office@example.com"', false);
     }
 
     public function test_bulk_upload_checks_then_imports(): void

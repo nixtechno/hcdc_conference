@@ -25,7 +25,7 @@ class SpeakerApplicationTest extends TestCase
             'location' => 'Nigeria', 'track' => 'governance', 'format' => 'Panel discussion',
             'talk_title' => 'Trustees who deliver', 'abstractq' => 'How trusts can report better to their communities.',
             'bio' => 'Ngozi chairs an example trust.', 'twitter' => '@ngozi_example', 'linkedin' => 'https://linkedin.com/in/example',
-            'consent' => '1', 'photo' => UploadedFile::fake()->image('ngozi.jpg', 400, 400),
+            'consent' => '1', 'terms' => '1', 'photo' => UploadedFile::fake()->image('ngozi.jpg', 400, 400),
         ];
     }
 

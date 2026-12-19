@@ -335,6 +335,11 @@ Route::post('/speaker-registration', [\App\Http\Controllers\SpeakerApplicationCo
 Route::get('/exhibit', function () {
     return view('site.exhibition', ['allocated' => \App\Support\Exhibition::publicAllocations()]);
 })->name('exhibition');
+// Logos and photos of claimed booths, shown on the exhibition page's floor plan.
+Route::get('/exhibit/booths/{stand}/{file}', [\App\Http\Controllers\ExhibitionBoothController::class, 'media'])
+    ->where(['stand' => '[A-Ba-b][0-9]{2}', 'file' => '[A-Za-z0-9._-]+'])->name('exhibition.booth.media');
+// Terms and Conditions, Data Protection and Cookie policies on one page.
+Route::view('/policies', 'site.policies')->name('policies');
 Route::post('/exhibit/stand-request', [\App\Http\Controllers\StandRequestController::class, 'store'])->name('exhibition.request')->middleware('throttle:10,1');
 // Exhibitor portal: sign in with email + access code, or claim a stand with its claim code (?tab=claim).
 Route::get('/exhibitor-portal', [\App\Http\Controllers\ExhibitorPortalController::class, 'show'])->name('exhibitor.portal');

@@ -37,6 +37,21 @@ class InviteFlowTest extends TestCase
         ];
     }
 
+    /** One person's registration form, filled in. */
+    private function person(array $overrides = []): array
+    {
+        return $overrides + [
+            'title' => 'Hon', 'firstname' => 'Test', 'lastname' => 'Guest', 'gender' => 'Female',
+            'email' => 'test.guest@example.com', 'position' => 'Chair', 'organisation' => 'Example Trust',
+            'location' => 'Nigeria', 'state' => 'Federal Capital Territory', 'address' => '1 Example Road',
+        ];
+    }
+
+    private function register(string $code, array $people, array $extra = [])
+    {
+        return $this->post('/registration', $extra + ['code' => $code, 'people' => $people, 'consent' => '1', 'terms' => '1']);
+    }
+
     public function test_guests_cannot_open_invitations(): void
     {
         $this->get('/invites')->assertRedirect('/login');
@@ -71,26 +86,33 @@ class InviteFlowTest extends TestCase
         $this->assertNotNull($invite->fresh()->printed_at);
     }
 
-    public function test_only_title_names_and_email_are_required(): void
+    public function test_everything_but_street_address_and_socials_is_required(): void
     {
         Mail::fake();
         $invite = new Invite($this->guest());
         $invite->code = Invite::generateCode();
         $invite->save();
 
-        $this->post('/registration', ['code' => $invite->code, 'consent' => '1'])
-            ->assertSessionHasErrors(['title', 'firstname', 'lastname', 'email'])
-            ->assertSessionDoesntHaveErrors(['position', 'organisation', 'address', 'state', 'location']);
+        $this->post('/registration', ['code' => $invite->code, 'people' => [[]]])
+            ->assertSessionHasErrors([
+                'people.0.title', 'people.0.firstname', 'people.0.lastname', 'people.0.gender', 'people.0.email',
+                'people.0.position', 'people.0.organisation', 'people.0.location', 'people.0.state', 'consent', 'terms',
+            ])
+            ->assertSessionDoesntHaveErrors(['people.0.address', 'people.0.twitter', 'people.0.linkedin', 'people.0.facebook']);
 
-        $this->post('/registration', ['code' => $invite->code, 'consent' => '1', 'title' => 'Mr', 'firstname' => 'A', 'lastname' => 'B', 'email' => 'a.b@example.com', 'state' => 'Atlantis'])
-            ->assertSessionHasErrors('state');
+        $this->register($invite->code, [$this->person(['state' => 'Atlantis', 'gender' => 'Other'])])
+            ->assertSessionHasErrors(['people.0.state', 'people.0.gender']);
 
-        $this->post('/registration', ['code' => $invite->code, 'consent' => '1', 'title' => 'Mr', 'firstname' => 'A', 'lastname' => 'B', 'email' => 'a.b@example.com'])
+        $this->register($invite->code, [$this->person(['address' => null, 'twitter' => '@testguest', 'linkedin' => 'https://linkedin.com/in/test-guest'])])
             ->assertRedirect(route('registration'));
 
         $profile = DB::table('profiles')->where('tracking_code', $invite->code)->first();
         $this->assertSame('+234 800 000 0000', $profile->contactnumber);
-        $this->assertNull($profile->organisation);
+        $this->assertSame('Female', $profile->gender);
+        $this->assertSame('@testguest', $profile->twitter);
+        $this->assertSame('https://linkedin.com/in/test-guest', $profile->linkedin);
+        $this->assertNull($profile->facebook);
+        $this->assertSame($invite->id, (int) $profile->invite_id);
     }
 
     public function test_guest_registers_with_the_invite_code(): void
@@ -101,12 +123,14 @@ class InviteFlowTest extends TestCase
         $invite->save();
 
         $this->get('/registration?code='.strtolower($invite->code))
-            ->assertOk()->assertSee('Confirm your details')->assertSee('value="Test"', false);
+            ->assertOk()->assertSee('Confirm your details')->assertSee('value="Test"', false)
+            ->assertSee('name="people[0][gender]"', false)->assertSee('name="people[0][twitter]"', false)
+            ->assertSee('name="terms"', false)->assertSee(route('policies').'#terms', false);
 
-        $this->post('/registration', $this->guest(['code' => $invite->code, 'firstname' => 'Corrected']))
+        $this->register($invite->code, [$this->person(['firstname' => 'Corrected'])], ['consent' => null])
             ->assertSessionHasErrors('consent');
 
-        $this->post('/registration', $this->guest(['code' => $invite->code, 'firstname' => 'Corrected', 'consent' => '1']))
+        $this->register($invite->code, [$this->person(['firstname' => 'Corrected'])])
             ->assertRedirect(route('registration'));
 
         $invite->refresh();
@@ -121,17 +145,72 @@ class InviteFlowTest extends TestCase
         $this->assertSame('Abuja', $profile->city);
 
         Mail::assertSent(RegistrationConfirmedMail::class, fn ($mail) => $mail->hasTo('test.guest@example.com'));
-        $mail = (new RegistrationConfirmedMail($invite))->build();
+        $mail = (new RegistrationConfirmedMail(\App\Models\Profile::find($profile->id)))->build();
         $html = view($mail->view, $mail->buildViewData())->render();
-        $this->assertStringContainsString('aria-label="QR code '.$invite->code.'"', $html);
+        $this->assertStringContainsString('Please find attached your badge QR code', $html);
+        $this->assertStringContainsString($invite->code, $html);
+        $this->assertCount(1, $mail->rawAttachments);
+        $this->assertSame('HCDC-2027-badge-'.$invite->code.'.pdf', $mail->rawAttachments[0]['name']);
+        $this->assertSame('application/pdf', $mail->rawAttachments[0]['options']['mime']);
+        $this->assertStringStartsWith('%PDF', $mail->rawAttachments[0]['data']);
 
         // The success screen shows once, then the code reads as already used.
         $this->get('/registration')->assertSee('You’re all set, Corrected', false);
         $this->get('/registration?code='.$invite->code)->assertSee('already registered');
 
         // A second submit doesn't create a second profile.
-        $this->post('/registration', $this->guest(['code' => $invite->code, 'consent' => '1']));
+        $this->register($invite->code, [$this->person()]);
         $this->assertSame(1, DB::table('profiles')->where('tracking_code', $invite->code)->count());
+    }
+
+    public function test_one_code_registers_a_group_with_different_passes(): void
+    {
+        Mail::fake();
+        $invite = new Invite($this->guest());
+        $invite->setGuests([
+            ['type' => 'Delegate', 'title' => 'Mr', 'firstname' => 'Second', 'lastname' => 'Guest', 'email' => 'second.guest@example.com', 'position' => 'Treasurer', 'contactnumber' => '+234 800 000 0002'],
+            ['type' => 'Delegate', 'firstname' => 'Third', 'lastname' => 'Guest', 'email' => 'third.guest@example.com'],
+        ]);
+        $invite->code = Invite::generateCode();
+        $invite->save();
+        $this->assertSame(['VIP', 'Delegate', 'Delegate'], $invite->fresh()->pass_list);
+        $this->assertSame('1 VIP, 2 Delegate', $invite->fresh()->pass_summary);
+
+        $this->get('/registration?code='.$invite->code)->assertOk()
+            ->assertSee('Register your group')->assertSee('This code registers 3 people (1 VIP, 2 Delegate)', false)
+            ->assertSee('name="people[2][email]"', false)->assertDontSee('name="people[3][email]"', false)
+            // Each form starts with what the host entered for that person.
+            ->assertSee('value="second.guest@example.com"', false)->assertSee('value="Treasurer"', false)->assertSee('Third Guest')
+            ->assertSee('Register 3 people');
+
+        // Every form has to be filled in.
+        $this->register($invite->code, [$this->person()])->assertSessionHasErrors('people');
+        $this->register($invite->code, [$this->person(), $this->person(['firstname' => 'Second']), ['firstname' => 'Third']])
+            ->assertSessionHasErrors(['people.2.email', 'people.2.gender']);
+
+        $this->register($invite->code, [
+            $this->person(),
+            $this->person(['firstname' => 'Second', 'gender' => 'Male', 'email' => 'second.guest@example.com']),
+            $this->person(['firstname' => 'Third', 'email' => 'third.guest@example.com']),
+        ])->assertRedirect(route('registration'));
+
+        $profiles = DB::table('profiles')->where('invite_id', $invite->id)->orderBy('id')->get();
+        $this->assertCount(3, $profiles);
+        $this->assertSame(['vip', 'delegate', 'delegate'], $profiles->pluck('type')->all());
+        $this->assertSame($invite->code, $profiles[0]->tracking_code);
+        $this->assertCount(3, $profiles->pluck('tracking_code')->unique());
+        foreach ($profiles as $p) {
+            $this->assertMatchesRegularExpression('/^HCDC-[A-HJ-NP-Z2-9]{5}$/', $p->tracking_code);
+        }
+        // Each person keeps the phone number staff entered for them.
+        $this->assertSame('+234 800 000 0000', $profiles[0]->contactnumber);
+        $this->assertSame('+234 800 000 0002', $profiles[1]->contactnumber);
+        $this->assertNull($profiles[2]->contactnumber);
+
+        foreach (['test.guest@example.com', 'second.guest@example.com', 'third.guest@example.com'] as $i => $email) {
+            Mail::assertSent(RegistrationConfirmedMail::class, fn ($mail) => $mail->hasTo($email) && $mail->profile->tracking_code === $profiles[$i]->tracking_code);
+        }
+        $this->get('/registration')->assertSee('3 places at HCDC 2027 are confirmed')->assertSee('second.guest@example.com');
     }
 
     public function test_unknown_code_shows_an_error(): void

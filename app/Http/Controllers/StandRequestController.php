@@ -32,7 +32,11 @@ class StandRequestController extends Controller
             'sector' => ['nullable', 'string', 'max:190'],
             'preferred_stand' => ['nullable', Rule::in(Exhibition::preferenceOptions())],
             'requirements' => ['nullable', 'string', 'max:2000'],
-        ] + Captcha::rules(), Captcha::messages(), ['contact_name' => 'contact person', 'preferred_stand' => 'preferred stand']);
+            'terms' => ['accepted'],
+        ] + Captcha::rules(), [
+            'terms.accepted' => 'Please accept the terms and conditions and the data protection policy.',
+        ] + Captcha::messages(), ['contact_name' => 'contact person', 'preferred_stand' => 'preferred stand']);
+        unset($data['terms'], $data[Captcha::FIELD]);
 
         $standRequest = StandRequest::create($data);
 

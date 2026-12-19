@@ -16,12 +16,15 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
  * Reading and checking a filled-in invitations template (xlsx, xls or csv). Used by the bulk upload
  * in bcommz (InviteImportController) and in the host admin (Host\InvitationController).
  * Every row is checked first; invitations are only created when no row has a problem.
+ * Rows with the same Group share one code: the first of them is the invitee (the letter is addressed
+ * to them) and the rest are the other people on that code.
  */
 class InviteImport
 {
     /** Other headings people are likely to use, so a hand-made sheet still works. */
     private const ALIASES = [
         'passtype' => 'type', 'type' => 'type', 'pass' => 'type',
+        'group' => 'group', 'groupname' => 'group', 'team' => 'group', 'delegation' => 'group',
         'title' => 'title',
         'firstname' => 'firstname', 'first' => 'firstname', 'givenname' => 'firstname',
         'lastname' => 'lastname', 'last' => 'lastname', 'surname' => 'lastname',
@@ -85,6 +88,7 @@ class InviteImport
         $existing = Invite::whereIn('email', array_filter(array_map(fn ($r) => strtolower($r['email'] ?? ''), $rows)))
             ->pluck('code', 'email')->mapWithKeys(fn ($code, $email) => [strtolower($email) => $code]);
         $seen = [];
+        $groups = [];
         $valid = [];
         $problems = [];
 
@@ -93,7 +97,15 @@ class InviteImport
             $row['email'] = isset($row['email']) ? strtolower($row['email']) : null;
             $row['location'] = $row['location'] ?? 'Nigeria';
 
+            $row['group'] = trim((string) ($row['group'] ?? ''));
             $messages = Validator::make($row, Invite::rules(), [], Invite::attributeNames())->errors()->all();
+            if ($row['group'] !== '') {
+                $key = mb_strtolower($row['group']);
+                $groups[$key] = ($groups[$key] ?? 0) + 1;
+                if ($groups[$key] > Invite::MAX_PASSES) {
+                    $messages[] = 'Group “'.$row['group'].'” has more than '.Invite::MAX_PASSES.' people; one code can register at most '.Invite::MAX_PASSES.'.';
+                }
+            }
             if ($row['email']) {
                 if (isset($seen[$row['email']])) {
                     $messages[] = 'This email is also on row '.$seen[$row['email']].'.';
@@ -113,18 +125,26 @@ class InviteImport
         return [$valid, $problems];
     }
 
-    /** @return Invite[] */
+    /** One invitation per row, or per group: a group's first row is the invitee, the rest are on the same code. */
     public static function create(array $valid): array
     {
-        return DB::transaction(function () use ($valid) {
-            return array_map(function ($data) {
-                $invite = new Invite($data);
+        $sets = [];
+        foreach ($valid as $i => $row) {
+            $key = $row['group'] !== '' ? 'g:'.mb_strtolower($row['group']) : 'r:'.$i;
+            $sets[$key][] = $row;
+        }
+
+        return DB::transaction(function () use ($sets) {
+            return array_values(array_map(function ($rows) {
+                $lead = array_shift($rows);
+                $invite = new Invite($lead);
+                $invite->setGuests($rows);
                 $invite->code = Invite::generateCode();
                 $invite->create_user_id = Auth::id();
                 $invite->save();
 
                 return $invite;
-            }, $valid);
+            }, $sets));
         });
     }
 
@@ -136,7 +156,7 @@ class InviteImport
         foreach ($invites as $invite) {
             try {
                 Mail::to($invite->email, $invite->full_name)->send(new InvitationMail($invite));
-                $invite->forceFill(['emailed_at' => now(), 'email_count' => $invite->email_count + 1])->save();
+                $invite->forceFill(['emailed_at' => now(), 'email_count' => $invite->email_count + 1, 'sent_to' => $invite->email])->save();
             } catch (\Throwable $e) {
                 $failed++;
                 Log::error('Invitation email failed for invite '.$invite->id.': '.$e->getMessage());

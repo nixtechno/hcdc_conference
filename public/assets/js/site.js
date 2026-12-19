@@ -139,3 +139,34 @@
     });
   });
 })();
+
+/* Cookie banner: shown until the visitor picks Accept all or Essential only. The choice lives in
+   localStorage (wrapped in try/catch: private windows can refuse storage). */
+(function () {
+  var KEY = 'hcdc-cookie-consent';
+  var banner = document.querySelector('[data-cookie-banner]');
+  function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function write(value) { try { if (value) { localStorage.setItem(KEY, value); } else { localStorage.removeItem(KEY); } } catch (e) {} }
+  function show() {
+    if (!banner) return;
+    banner.hidden = false;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { banner.classList.add('is-shown'); }); });
+  }
+  function hide() {
+    if (!banner) return;
+    banner.classList.remove('is-shown');
+    setTimeout(function () { banner.hidden = true; }, 420);
+  }
+  if (banner) {
+    banner.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-cookie-choice]');
+      if (!button) return;
+      write(button.getAttribute('data-cookie-choice'));
+      hide();
+    });
+    if (!read()) setTimeout(show, 600);
+  }
+  document.querySelectorAll('[data-cookie-reset]').forEach(function (button) {
+    button.addEventListener('click', function () { write(null); show(); });
+  });
+})();

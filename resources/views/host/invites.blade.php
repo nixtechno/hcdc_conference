@@ -9,7 +9,7 @@
   $types = \App\Models\Invite::TYPES;
   $statusLabel = ['not_sent' => 'Not sent', 'emailed' => 'Emailed', 'registered' => 'Registered'];
   $stateOf = fn ($i) => $i->registered_at ? 'registered' : ($i->emailed_at ? 'emailed' : 'not_sent');
-  $whenOf = fn ($i) => $i->registered_at ? 'Registered '.$i->registered_at->format('j M') : ($i->emailed_at ? 'Emailed '.$i->emailed_at->format('j M') : 'Created '.$i->created_at->format('j M'));
+  $whenOf = fn ($i) => $i->registered_at ? 'Registered '.$i->registered_at->format('j M') : ($i->emailed_at ? 'Emailed '.$i->emailed_at->format('j M').($i->sent_to ? ' to '.$i->sent_to : '') : 'Created '.$i->created_at->format('j M'));
   $filterUrl = fn ($changes) => route('host.invites', array_filter(array_merge(['status' => $status === 'all' ? null : $status, 'type' => $type ?: null, 'q' => $q ?: null], $changes)));
   $icon = fn ($d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'.$d.'"/></svg>';
   $mail = $icon('M4 6h16v12H4zM4 7l8 6 8-6');
@@ -64,12 +64,12 @@
             <tr data-row data-status="{{ $st }}">
               <td class="host-code">{{ $invite->code }}</td>
               <td class="host-who"><strong>{{ $invite->full_name }}</strong><span>{{ $invite->email }}@if ($invite->organisation) · {{ $invite->organisation }}@endif</span></td>
-              <td><span class="pill is-type">{{ $invite->type }}</span></td>
+              <td><span class="pill is-type">{{ $invite->type }}</span>@if (count($invite->people) > 1)<div class="host-when" title="{{ collect($invite->people)->map(fn ($p) => trim($p['firstname'].' '.$p['lastname']).' ('.$p['type'].')')->implode(', ') }}">{{ count($invite->people) }} people · {{ $invite->pass_summary }}</div>@endif</td>
               <td><span class="pill is-{{ $st }}" data-pill>{{ $statusLabel[$st] }}</span><div class="host-when" data-when>{{ $whenOf($invite) }}</div></td>
               <td class="is-actions">
                 <div class="row-actions">
                   @if ($st !== 'registered')
-                    <button class="host-small" type="button" data-send="{{ route('host.invites.send', $invite) }}" data-loading-text="Sending…">{!! $mail !!}{{ $st === 'emailed' ? 'Resend' : 'Email' }}</button>
+                    <button class="host-small" type="button" data-send="{{ route('host.invites.send', $invite) }}" data-code="{{ $invite->code }}" data-email="{{ $invite->sent_to ?: $invite->email }}" data-people="{{ count($invite->people) > 1 ? count($invite->people).' people: '.collect($invite->people)->map(fn ($p) => trim($p['firstname'].' '.$p['lastname']))->implode(', ') : $invite->full_name }}">{!! $mail !!}{{ $st === 'emailed' ? 'Resend' : 'Email' }}</button>
                   @endif
                   <a class="host-small" href="{{ route('invites.letter', $invite) }}" target="_blank" rel="noopener">{!! $icon('M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z') !!}Print</a>
                   <button class="host-icon-btn" type="button" data-copy="{{ $invite->code }}" aria-label="Copy code {{ $invite->code }}" title="Copy code">{!! $icon('M9 9h10v10H9zM5 15V5h10') !!}</button>
@@ -115,6 +115,7 @@
         <div class="drawer-grid">
           <p class="hint span-2"><span class="req" aria-hidden="true">*</span> Required</p>
           <p class="form-error span-2" role="alert" data-form-error hidden></p>
+          <h3 class="drawer-sub span-2">Person 1 <span>The invitee: the letter is addressed to them</span></h3>
           <div class="field span-2">
             <label for="ni-type">Pass type <span class="req" aria-hidden="true">*</span></label>
             <select id="ni-type" name="type" required aria-describedby="ni-type-hint">
@@ -134,12 +135,69 @@
           <div class="field span-2"><label for="ni-org">Organisation <span class="opt">(optional)</span></label><input id="ni-org" name="organisation" maxlength="190"></div>
           <div class="field"><label for="ni-position">Designation <span class="opt">(optional)</span></label><input id="ni-position" name="position" maxlength="190"></div>
           <div class="field"><label for="ni-phone">Phone number <span class="opt">(optional)</span></label><input id="ni-phone" name="contactnumber" type="tel" maxlength="40"></div>
+
+          <div class="span-2 guests" data-guests data-max="{{ \App\Models\Invite::MAX_PASSES - 1 }}">
+            <h3 class="drawer-sub">Other people on this code <span>Optional. Fill in a form for each colleague registering with the same code. Their details are filled in for them on the registration page, and each gets their own badge.</span></h3>
+            <div class="guest-list" data-guest-list></div>
+            <button class="button-ghost guest-add" type="button" data-guest-add><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a person</button>
+            <template data-guest-template>
+              <fieldset class="guest-card">
+                <legend>Person <span data-guest-num></span></legend>
+                <button class="host-icon-btn guest-remove" type="button" data-guest-remove aria-label="Remove this person"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                <div class="drawer-grid">
+                  <div class="field span-2"><label data-for="type">Pass type <span class="req" aria-hidden="true">*</span></label><select data-name="type" required><option value="">Choose a pass type</option>@foreach ($types as $t)<option>{{ $t }}</option>@endforeach</select></div>
+                  <div class="field"><label data-for="title">Title <span class="opt">(optional)</span></label><select data-name="title"><option value=""></option>@foreach (['Mr', 'Mrs', 'Ms', 'Dr', 'Prof.', 'Hon.', 'Chief', 'Engr.'] as $t)<option>{{ $t }}</option>@endforeach</select></div>
+                  <div></div>
+                  <div class="field"><label data-for="firstname">First name <span class="req" aria-hidden="true">*</span></label><input data-name="firstname" autocomplete="off" required maxlength="100"></div>
+                  <div class="field"><label data-for="lastname">Last name <span class="req" aria-hidden="true">*</span></label><input data-name="lastname" autocomplete="off" required maxlength="100"></div>
+                  <div class="field span-2"><label data-for="email">Email address <span class="req" aria-hidden="true">*</span></label><input data-name="email" type="email" autocomplete="off" required maxlength="190"></div>
+                  <div class="field span-2"><label data-for="organisation">Organisation <span class="opt">(optional, person 1’s if blank)</span></label><input data-name="organisation" maxlength="190"></div>
+                  <div class="field"><label data-for="position">Designation <span class="opt">(optional)</span></label><input data-name="position" maxlength="190"></div>
+                  <div class="field"><label data-for="contactnumber">Phone number <span class="opt">(optional)</span></label><input data-name="contactnumber" type="tel" maxlength="40"></div>
+                </div>
+              </fieldset>
+            </template>
+          </div>
+
+          <h3 class="drawer-sub span-2">Sending</h3>
+          <div class="field span-2">
+            <label for="ni-send">Send the code to <span class="opt">(optional)</span></label>
+            <input id="ni-send" name="send_to" type="email" autocomplete="off" maxlength="190" aria-describedby="ni-send-hint">
+            <p class="hint" id="ni-send-hint">Used by <b>Create and email</b>. Leave it blank to send it to person 1. The email lists everyone on the code.</p>
+          </div>
           <div class="field span-2"><label for="ni-note">Note <span class="opt">(optional, only admins see it)</span></label><textarea id="ni-note" name="note" maxlength="1000"></textarea></div>
         </div>
       </div>
       <div class="drawer-foot">
         <button class="button-gold" type="submit" name="then" value="email" data-loading-text="Creating…">{!! $mail !!}Create and email</button>
         <button class="button-ghost" type="submit" name="then" value="save" data-loading-text="Creating…">Create only</button>
+      </div>
+    </form>
+  </dialog>
+
+  {{-- Email a code: the host types the address --}}
+  <dialog class="host-drawer" id="send-drawer" aria-labelledby="send-title">
+    <form class="drawer-form" method="POST" novalidate data-send-form>
+      <div class="drawer-head">
+        <div>
+          <h2 id="send-title">Email code <span data-send-code></span></h2>
+          <p data-send-people></p>
+        </div>
+        <button class="drawer-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="drawer-body">
+        <div class="drawer-grid">
+          <p class="form-error span-2" role="alert" data-form-error hidden></p>
+          <div class="field span-2">
+            <label for="send-email">Send it to <span class="req" aria-hidden="true">*</span></label>
+            <input id="send-email" name="email" type="email" autocomplete="off" required maxlength="190" aria-describedby="send-hint">
+            <p class="hint" id="send-hint">The email has the code, the registration link and everyone it registers, like the printed letter.</p>
+          </div>
+        </div>
+      </div>
+      <div class="drawer-foot">
+        <button class="button-gold" type="submit" data-loading-text="Sending…">{!! $mail !!}Send</button>
+        <button class="button-ghost" type="button" data-close>Cancel</button>
       </div>
     </form>
   </dialog>

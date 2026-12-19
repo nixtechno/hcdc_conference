@@ -15,16 +15,16 @@
 @php
   $arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
   $check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  $standIds = array_merge(
-    array_map(fn ($n) => sprintf('A%02d', $n), range(1, 4)),
-    array_map(fn ($n) => sprintf('B%02d', $n), range(1, 40))
-  );
+  // Only stands nobody has been allocated can be requested.
+  $freeStands = collect(\App\Support\Exhibition::freeStandIds())->groupBy(fn ($id) => $id[0]);
 @endphp
 
 @push('styles')
 <style>
   .ex-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .ex-form-error { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: #fbeee8; color: #8f3a1a; font-size: .88rem; }
+  .ex-terms { margin-top: 18px; }
+  .ex-terms .plain-consent { padding-top: 0; border-top: 0; }
   .ex-form .field-error { margin: 6px 0 0; color: #a2401b; font-size: .82rem; font-weight: 600; }
   .ex-form [aria-invalid="true"] { border-color: #c8643f; }
   .ex-wrap { width: min(var(--content-width), 100%); margin: 0 auto; }
@@ -104,6 +104,23 @@
 
   .ex-detail { grid-area: detail; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
   .ex-detail-img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 13px; }
+  .ex-booth-media { position: relative; margin-bottom: 22px; }
+  .ex-booth-logo { position: absolute; left: 14px; bottom: -22px; display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 3px solid #fff; border-radius: 16px; background: #fff; color: var(--green); box-shadow: 0 6px 18px rgba(6,27,22,.14); }
+  .ex-booth-logo img { width: 100%; height: 100%; object-fit: contain; }
+  .ex-booth-logo .ex-svg-icon { width: 30px; height: 30px; }
+  .ex-gallery { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .ex-thumb { padding: 0; aspect-ratio: 1; overflow: hidden; border: 2px solid transparent; border-radius: 9px; background: #e4e9e3; cursor: pointer; }
+  .ex-thumb[aria-pressed="true"] { border-color: var(--gold, #e5bd55); }
+  .ex-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ex-booth-site { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
+  .ex-booth-site .ex-svg-icon { width: 16px; height: 16px; }
+  .ex-booth-about { color: #34423c; white-space: pre-line; }
+  .ex-booth-contact ul { margin: 8px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+  .ex-booth-contact li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: .86rem; }
+  .ex-booth-contact li .ex-svg-icon { flex: none; width: 18px; height: 18px; color: var(--green); }
+  .ex-booth-contact li span { display: flex; flex-direction: column; }
+  .ex-booth-contact small { color: var(--muted); font-size: .78rem; }
+  .ex-booth-contact a { overflow-wrap: anywhere; }
   .ex-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .ex-detail-code { margin: 0; color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
   .ex-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #dcefe4; color: #17603f; font-size: .74rem; font-weight: 800; white-space: nowrap; }
@@ -122,8 +139,6 @@
   .ex-cta .button-gold { width: 100%; min-height: 48px; }
   .ex-cta .button-gold { background: var(--green); color: var(--white); }
   .ex-cta .button-gold:hover, .ex-cta .button-gold:focus-visible { background: var(--green-deep); }
-  .ex-link-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--rule); border-radius: 999px; background: var(--white); color: var(--ink); font: 700 .8rem var(--sans); cursor: pointer; }
-  .ex-link-btn:hover { border-color: var(--green); }
 
   /* Stand sizes */
   .ex-types { background: var(--paper-warm); }
@@ -435,12 +450,13 @@
               <option value="">Not sure yet</option>
               <option value="Any Type A">Any Type A · 9 m²</option>
               <option value="Any Type B">Any Type B · 6 m²</option>
-              <optgroup label="Type A · 9 m²">
-                @foreach (array_slice($standIds, 0, 4) as $id)<option value="{{ $id }}">Stand {{ $id }}</option>@endforeach
-              </optgroup>
-              <optgroup label="Type B · 6 m²">
-                @foreach (array_slice($standIds, 4) as $id)<option value="{{ $id }}">Stand {{ $id }}</option>@endforeach
-              </optgroup>
+              @foreach (['A' => 'Type A · 9 m²', 'B' => 'Type B · 6 m²'] as $type => $groupLabel)
+                @if ($freeStands->has($type))
+                  <optgroup label="{{ $groupLabel }}">
+                    @foreach ($freeStands[$type] as $id)<option value="{{ $id }}">Stand {{ $id }}</option>@endforeach
+                  </optgroup>
+                @endif
+              @endforeach
             </select>
           </div>
           <div class="field span-2">
@@ -448,6 +464,7 @@
             <textarea id="requirements" name="requirements" maxlength="2000" placeholder="Power, extra furniture, a stand open on two sides…"></textarea>
           </div>
         </div>
+        <div class="field ex-terms">@include('site.partials.terms-consent', ['termsId' => 'request-terms'])</div>
         @include('partials.captcha')
         <button class="button-gold" type="submit" data-loading-text="Sending request…">Send stand request {!! $arrow !!}</button>
       </form>

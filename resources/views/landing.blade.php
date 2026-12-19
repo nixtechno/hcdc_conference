@@ -1243,7 +1243,7 @@
       <div class="speakers-wrap">
         <header class="speakers-heading">
           <div class="from-left" data-reveal>
-            <span class="section-kicker">NIES speakers</span>
+            <span class="section-kicker">HCDC 2027 speakers</span>
             <h2 id="speakers-title">Featured speakers</h2>
           </div>
           <p class="from-right" data-reveal style="--delay:.08s">Have evidence or practical lessons on host community development to share? <a href="{{ route('speaker.registration') }}">Apply to speak at HCDC 2027</a>.</p>
@@ -1319,10 +1319,10 @@
       <div class="speakers-wrap">
         <header class="speakers-heading">
           <div class="from-left" data-reveal>
-            <span class="section-kicker">NIES sponsors</span>
+            <span class="section-kicker">Partners &amp; sponsors</span>
             <h2 id="partners-title">Prospective partners</h2>
           </div>
-          <p class="from-right" data-reveal style="--delay:.08s">These organisations sponsor the <a href="https://nigeriaenergysummit.com/">Nigeria International Energy Summit</a>. HCDT partnerships are yet to be confirmed.</p>
+          <p class="from-right" data-reveal style="--delay:.08s">Organisations committed to sustainable development in host communities. HCDC 2027 partnerships are being confirmed; <a href="{{ route('exhibition') }}">talk to us about partnering</a>.</p>
         </header>
 
         <div class="partners-grid">

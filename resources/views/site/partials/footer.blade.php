@@ -25,9 +25,22 @@
         <a href="{{ route('speaker.registration') }}">Speaker registration</a>
         <a href="#main">Back to top</a>
       </div>
+      <div class="footer-column footer-contact">
+        <h3>Contact</h3>
+        <p>No 4, Masuku Close, Durban Street, Ademola Adetokunbo, Abuja, Nigeria</p>
+        <p>15 Stratton Street, London W1J 8LQ, United Kingdom</p>
+        <a href="mailto:info@brevityanderson.com">info@brevityanderson.com</a>
+        <a href="tel:+2348036145143">+234 803 614 5143</a>
+        <a href="tel:+442038908574">+44 (0)203 890 8574</a>
+      </div>
     </div>
     <div class="footer-bottom">
       <span>© 2027 Host Community Development Forum</span>
+      <nav class="footer-policies" aria-label="Policies">
+        <a href="{{ route('policies') }}#terms">Terms and Conditions</a>
+        <a href="{{ route('policies') }}#data-protection">Data Protection</a>
+        <a href="{{ route('policies') }}#cookies">Cookie Policy</a>
+      </nav>
       <div class="footer-producer">
         <span>Event producers</span>
         <img src="{{ asset('assets/brevity-anderson.png') }}" width="56" height="56" alt="Brevity Anderson" loading="lazy">

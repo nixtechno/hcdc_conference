@@ -16,7 +16,10 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const BASE = { x: -6, y: -6, w: plan.width + 12, h: plan.height + 12 };
 
-  const stands = plan.stands.map((s) => ({ ...s, kind: 'stand', allocated: s.id in ALLOCATED, company: ALLOCATED[s.id] || '' }));
+  const stands = plan.stands.map((s) => {
+    const booth = ALLOCATED[s.id] || null;
+    return { ...s, kind: 'stand', allocated: s.id in ALLOCATED, booth, company: booth ? booth.company || '' : '' };
+  });
   const standName = (s) => (s.allocated ? s.company || 'Exhibitor to be announced' : 'Available stand');
   const byNumber = (a, b) => a.id.localeCompare(b.id);
   const facilities = plan.facilities.map((f) => ({ ...f }));
@@ -91,12 +94,22 @@
     shapes.set(f.id, { g, body: g.firstChild, item: f });
   });
 
-  const standFill = (s) => (s.allocated ? 'url(#ex-taken)' : s.type === 'A' ? '#78ae8a' : '#c3e2cc');
+  const hasLogo = (s) => Boolean(s.booth && s.booth.logo);
+  const standFill = (s) => (hasLogo(s) ? '#ffffff' : s.allocated ? 'url(#ex-taken)' : s.type === 'A' ? '#78ae8a' : '#c3e2cc');
   stands.forEach((s) => {
     const [x, y, w, h] = s.box;
     const g = el('g', { class: 'ex-stand', 'data-id': s.id }, svg);
     const body = rect(g, [x + 0.6, y + 0.6, w - 1.2, h - 1.2], { rx: 1.5, fill: standFill(s), stroke: s.allocated ? '#aab3ab' : '#76aa87', 'stroke-width': 0.9 });
-    const text = label(g, x + w / 2, y + h / 2, s.id, 9, s.allocated ? '#5d6862' : s.type === 'A' ? '#123a26' : '#22583a', 800);
+    let text = null;
+    if (hasLogo(s)) {
+      // The exhibitor's logo in place of the stand number.
+      const pad = Math.min(w, h) * 0.12;
+      const logo = el('image', { x: x + pad, y: y + pad, width: w - pad * 2, height: h - pad * 2, preserveAspectRatio: 'xMidYMid meet' }, g);
+      logo.setAttribute('href', s.booth.logo);
+      el('title', {}, g).textContent = `${s.company} · Stand ${s.id}`;
+    } else {
+      text = label(g, x + w / 2, y + h / 2, s.id, 9, s.allocated ? '#5d6862' : s.type === 'A' ? '#123a26' : '#22583a', 800);
+    }
     shapes.set(s.id, { g, body, text, item: s });
   });
   stage.prepend(svg);
@@ -108,7 +121,7 @@
         body.setAttribute('fill', on ? '#f6d585' : standFill(item));
         body.setAttribute('stroke', on ? '#b57814' : item.allocated ? '#aab3ab' : '#76aa87');
         body.setAttribute('stroke-width', on ? 2.2 : 0.9);
-        text.setAttribute('fill', on ? '#603b00' : item.allocated ? '#5d6862' : item.type === 'A' ? '#123a26' : '#22583a');
+        if (text) text.setAttribute('fill', on ? '#603b00' : item.allocated ? '#5d6862' : item.type === 'A' ? '#123a26' : '#22583a');
       } else {
         const base = item.kind === 'hall' ? '#cfc49c' : item.kind === 'vip' ? '#b5a4be' : '#cedfcc';
         body.setAttribute('stroke', on ? '#b57814' : base);
@@ -210,7 +223,7 @@
   const facilityKind = (f) => (f.kind === 'hall' ? 'Session hall' : f.kind === 'vip' ? 'VIP lounge' : 'Visitor flow');
   const matches = (item, query) => {
     if (!query) return true;
-    const text = item.kind === 'stand' ? `${item.id} type ${item.type} ${item.area} m2 ${statusText(item)} ${item.company}` : `${item.label} ${item.detail} ${facilityKind(item)}`;
+    const text = item.kind === 'stand' ? `${item.id} type ${item.type} ${item.area} m2 ${statusText(item)} ${item.company} ${item.booth && item.booth.about ? item.booth.about : ''}` : `${item.label} ${item.detail} ${facilityKind(item)}`;
     return text.toLowerCase().includes(query);
   };
   const visibleItems = () => {
@@ -266,6 +279,10 @@
         <p class="ex-detail-text">The stands are arranged around the session halls, so you pass the exhibition on your way between sessions.</p>`;
       return;
     }
+    if (item.booth) {
+      renderBooth(item);
+      return;
+    }
     const isA = item.type === 'A';
     const dims = isA ? '3 × 3 m' : '2 × 3 m';
     const features = isA
@@ -288,9 +305,53 @@
       <h4>${esc(standName(item))}</h4>
       <dl class="ex-facts"><div><dt>Floor area</dt><dd>${item.area} m²</dd></div><div><dt>Dimensions</dt><dd>${dims}</dd></div></dl>
       <p class="ex-detail-text">${features}${extra}</p>
-      ${cta}
-      <button class="ex-link-btn" type="button" data-copy><svg class="ex-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Copy stand link</span></button>`;
+      ${cta}`;
   };
+
+  // A claimed booth: the profile its exhibitor keeps on the exhibitor portal.
+  const icon = (d) => `<svg class="ex-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const ICONS = {
+    booth: 'M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.35M3.75 21V9.35m0 0a3 3 0 0 0 3.75-.62A3 3 0 0 0 9.75 9.75c.9 0 1.7-.39 2.25-1.02a3 3 0 0 0 2.25 1.02c.9 0 1.7-.39 2.25-1.01a3 3 0 0 0 3.75.61m-16.5 0a3 3 0 0 1-.62-4.72l1.19-1.19A1.5 1.5 0 0 1 5.38 3h13.24a1.5 1.5 0 0 1 1.06.44l1.19 1.19a3 3 0 0 1-.62 4.72',
+    globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.6 9h16.8M3.6 15h16.8M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z',
+    user: 'M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.12a7.5 7.5 0 0 1 15 0A17.93 17.93 0 0 1 12 21.75c-2.68 0-5.22-.58-7.5-1.63Z',
+    mail: 'M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.24a2.25 2.25 0 0 1-1.07 1.92l-7.5 4.61a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.92V6.75',
+    phone: 'M2.25 6.75c0 8.28 6.72 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.37c0-.52-.35-.97-.85-1.09l-4.42-1.1c-.44-.11-.9.05-1.17.41l-.97 1.3c-.28.37-.77.54-1.21.38a12.04 12.04 0 0 1-7.14-7.14c-.16-.44 0-.93.38-1.21l1.3-.97c.36-.27.52-.73.41-1.17L6.96 3.1a1.13 1.13 0 0 0-1.09-.85H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z',
+  };
+  const safeUrl = (url) => (/^https?:\/\//i.test(url || '') ? url : '');
+  function renderBooth(item) {
+    const b = item.booth;
+    const photos = b.photos || [];
+    const cover = photos[0] || IMAGES[item.type] || '';
+    const coverAlt = photos[0] ? `${b.company} booth` : `Illustration of a Type ${item.type} stand`;
+    const thumbs = photos.length > 1
+      ? `<div class="ex-gallery" role="group" aria-label="Booth photos">${photos.map((src, i) => `<button type="button" class="ex-thumb" data-photo="${esc(src)}" aria-label="Show photo ${i + 1} of ${photos.length}"${i === 0 ? ' aria-pressed="true"' : ' aria-pressed="false"'}><img src="${esc(src)}" alt=""></button>`).join('')}</div>`
+      : '';
+    const site = safeUrl(b.website) ? `<a class="ex-booth-site" href="${esc(b.website)}" target="_blank" rel="noopener">${icon(ICONS.globe)}${esc(b.site || b.website)}</a>` : '';
+    const about = b.about ? `<p class="ex-detail-text ex-booth-about">${esc(b.about)}</p>` : '';
+    const c = b.contact || {};
+    const contactRows = [
+      c.name ? `<li>${icon(ICONS.user)}<span><b>${esc(c.name)}</b>${c.role ? `<small>${esc(c.role)}</small>` : ''}</span></li>` : '',
+      c.email ? `<li>${icon(ICONS.mail)}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>` : '',
+      c.phone ? `<li>${icon(ICONS.phone)}<a href="tel:${esc(String(c.phone).replace(/[^0-9+]/g, ''))}">${esc(c.phone)}</a></li>` : '',
+    ].join('');
+    const contact = contactRows ? `<div class="ex-booth-contact"><p class="ex-detail-code">Contact at the booth</p><ul>${contactRows}</ul></div>` : '';
+    const logo = b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.company)} logo">` : icon(ICONS.booth);
+    detail.innerHTML = `
+      <div class="ex-booth-media">
+        <img class="ex-detail-img" src="${esc(cover)}" alt="${esc(coverAlt)}" data-cover>
+        <span class="ex-booth-logo">${logo}</span>
+      </div>
+      ${thumbs}
+      <div class="ex-detail-top">
+        <p class="ex-detail-code">Stand ${item.id} · Type ${item.type} · ${item.area} m²</p>
+        <span class="ex-pill is-allocated"><span class="ex-dot" aria-hidden="true"></span>Exhibitor</span>
+      </div>
+      <h3 id="detail-title" class="visually-hidden">Booth details</h3>
+      <h4>${esc(b.company)}</h4>
+      ${site}
+      ${about}
+      ${contact}`;
+  }
 
   function select(id, { from = 'code' } = {}) {
     const item = byId.get(String(id).toLowerCase());
@@ -311,19 +372,19 @@
   }
 
   detail.addEventListener('click', (event) => {
+    const thumb = event.target.closest('[data-photo]');
+    if (thumb) {
+      const cover = detail.querySelector('[data-cover]');
+      cover.src = thumb.dataset.photo;
+      cover.alt = `${selected.company} booth`;
+      detail.querySelectorAll('[data-photo]').forEach((b) => b.setAttribute('aria-pressed', String(b === thumb)));
+      return;
+    }
     const request = event.target.closest('[data-request]');
     if (request) {
       const select = document.getElementById('preferred_stand');
       if (select) select.value = request.dataset.request;
       setTimeout(() => document.getElementById('company')?.focus({ preventScroll: true }), 450);
-    }
-    const copy = event.target.closest('[data-copy]');
-    if (copy && selected) {
-      const url = `${location.origin}${location.pathname}#stand-${selected.id}`;
-      const done = (text) => { copy.querySelector('span').textContent = text; setTimeout(() => { copy.querySelector('span').textContent = 'Copy stand link'; }, 2200); };
-      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
-        .then(() => done('Link copied'))
-        .catch(() => done(url));
     }
   });
 

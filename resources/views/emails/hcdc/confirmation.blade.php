@@ -3,31 +3,38 @@
   $green = '#0d3f33'; $ink = '#13211c'; $muted = '#55635c'; $rule = '#e2e5df';
   $sans = "'Plus Jakarta Sans',Arial,Helvetica,sans-serif";
   $steps = [
-    ['Bring this QR code', 'on your phone or printed on paper.'],
+    ['Bring the attached QR code', 'printed, or open the PDF on your phone.'],
     ['Go to the accreditation desk', 'at the Abuja Continental Hotel from Tuesday 6 April.'],
     ['We scan it and print your badge', 'on the spot.'],
   ];
-  $address = implode(', ', array_filter([$invite->address, $invite->city, $invite->state, $invite->location]));
+  $fullName = trim(implode(' ', array_filter([$person->title, $person->firstname, $person->lastname])));
+  $address = implode(', ', array_filter([$person->address, $person->city, $person->state, $person->location]));
   $details = array_filter([
-    'Name' => $invite->full_name,
-    'Designation' => $invite->position,
-    'Organisation' => $invite->organisation,
-    'Email' => $invite->email,
-    'Phone' => $invite->contactnumber,
+    'Name' => $fullName,
+    'Pass' => ucfirst((string) $person->type),
+    'Designation' => $person->position,
+    'Organisation' => $person->organisation,
+    'Email' => $person->email,
+    'Phone' => $person->contactnumber,
     'Address' => $address,
   ]);
 @endphp
 @section('title', 'You’re registered for HCDC 2027')
-@section('preheader', 'Your badge QR code is inside. Show it at accreditation.')
+@section('preheader', 'Your badge QR code is attached as a PDF. Show it at accreditation.')
 @section('eyebrow', 'Registration confirmed')
-@section('heading', 'You’re registered, '.$invite->firstname)
-@section('subheading', 'Your place at HCDC 2027 is confirmed. Keep this email: it carries your badge QR code.')
+@section('heading', 'You’re registered, '.$person->firstname)
+@section('subheading', 'Your place at HCDC 2027 is confirmed. Keep this email: your badge QR code is attached.')
 @section('content')
-  <p style="margin:0 0 16px">Dear {{ $invite->full_name }},</p>
-  <p style="margin:0 0 28px">Thank you for confirming your details. Show the QR code below at the accreditation desk and we’ll print your badge.</p>
+  <p style="margin:0 0 16px">Dear {{ $fullName }},</p>
+  <p style="margin:0 0 20px">Thank you for confirming your details. Please find attached your badge QR code. Show it at the accreditation desk and we’ll print your badge.</p>
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr><td align="center" style="padding:8px 0 30px">{!! $qr !!}</td></tr>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px">
+    <tr>
+      <td style="padding:14px 16px;border:1px solid {{ $rule }};border-radius:12px;font-family:{!! $sans !!};font-size:14px;color:{{ $ink }}">
+        <b>Attached:</b> {{ $attachmentName }}<br>
+        <span style="color:{{ $muted }}">Your badge code is <b style="font-family:'Courier New',monospace;color:{{ $green }};letter-spacing:2px">{{ $person->tracking_code }}</b></span>
+      </td>
+    </tr>
   </table>
 
   <p style="margin:0 0 12px;padding-top:24px;border-top:1px solid {{ $rule }};font-size:16px;font-weight:800">Printing your badge</p>
@@ -51,6 +58,6 @@
       </tr>
     @endforeach
   </table>
-  <p style="margin:18px 0 0;font-size:13px;color:{{ $muted }}">Something wrong? Contact the organisers and quote your code, <b style="color:{{ $ink }}">{{ $invite->code }}</b>.</p>
+  <p style="margin:18px 0 0;font-size:13px;color:{{ $muted }}">Something wrong? Contact the organisers and quote your code, <b style="color:{{ $ink }}">{{ $person->tracking_code }}</b>.</p>
 @endsection
 @section('footnote', 'Your QR code is personal to you. Please don’t share it or forward this email.')

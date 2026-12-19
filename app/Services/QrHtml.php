@@ -45,4 +45,35 @@ class QrHtml
 
         return '<table role="img" aria-label="QR code '.e($text).'" cellpadding="0" cellspacing="0" border="0" width="'.$px.'" style="border-collapse:collapse;width:'.$px.'px;table-layout:fixed;margin:0 auto">'.$rows.'</table>';
     }
+
+    /**
+     * The same QR code as a PNG data URI, drawn with GD, for PDFs (dompdf can't lay out the table
+     * version reliably).
+     */
+    public static function pngDataUri(string $text, int $module = 12, int $quiet = 3): string
+    {
+        $matrix = Encoder::encode($text, ErrorCorrectionLevel::M(), 'UTF-8')->getMatrix();
+        $size = $matrix->getWidth();
+        $px = ($size + 2 * $quiet) * $module;
+
+        $image = imagecreatetruecolor($px, $px);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        $dark = imagecolorallocate($image, 13, 31, 25);
+        for ($y = 0; $y < $size; $y++) {
+            for ($x = 0; $x < $size; $x++) {
+                if ($matrix->get($x, $y) === 1) {
+                    $left = ($x + $quiet) * $module;
+                    $top = ($y + $quiet) * $module;
+                    imagefilledrectangle($image, $left, $top, $left + $module - 1, $top + $module - 1, $dark);
+                }
+            }
+        }
+
+        ob_start();
+        imagepng($image);
+        $png = ob_get_clean();
+        imagedestroy($image);
+
+        return 'data:image/png;base64,'.base64_encode($png);
+    }
 }
