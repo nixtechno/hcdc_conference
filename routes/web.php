@@ -326,11 +326,81 @@ Route::get('share', 'SocialShareController@banner');
 Route::view('/', 'landing');
 
 // Public site pages built on resources/views/site/layout.blade.php.
-// Speaker registration is design-only for now: the form is not wired to a controller yet.
-Route::view('/speaker-registration', 'site.speaker-registration')->name('speaker.registration');
+// Speaker applications: the public form, reviewed on the host admin's Speakers page.
+Route::get('/speaker-registration', [\App\Http\Controllers\SpeakerApplicationController::class, 'show'])->name('speaker.registration');
+Route::post('/speaker-registration', [\App\Http\Controllers\SpeakerApplicationController::class, 'store'])->name('speaker.registration.store')->middleware('throttle:10,1');
+// Exhibition page: floor plan (allocated stands come from the host admin), stand sizes and the
+// stand request form. It lives at /exhibit because the legacy media bundle has a public/exhibition/
+// folder (exhibitor logos), which the web server would serve instead of this route.
+Route::get('/exhibit', function () {
+    return view('site.exhibition', ['allocated' => \App\Support\Exhibition::publicAllocations()]);
+})->name('exhibition');
+Route::post('/exhibit/stand-request', [\App\Http\Controllers\StandRequestController::class, 'store'])->name('exhibition.request')->middleware('throttle:10,1');
+// Exhibitor portal: sign in with email + access code, or claim a stand with its claim code (?tab=claim).
+Route::get('/exhibitor-portal', [\App\Http\Controllers\ExhibitorPortalController::class, 'show'])->name('exhibitor.portal');
+Route::middleware('throttle:30,1')->group(function () {
+    Route::post('/exhibitor-portal/claim/check', [\App\Http\Controllers\ExhibitorPortalController::class, 'check'])->name('exhibitor.claim.check');
+    Route::post('/exhibitor-portal/claim', [\App\Http\Controllers\ExhibitorPortalController::class, 'claim'])->name('exhibitor.claim');
+    Route::post('/exhibitor-portal/login', [\App\Http\Controllers\ExhibitorPortalController::class, 'login'])->name('exhibitor.login');
+});
+Route::post('/exhibitor-portal/logout', [\App\Http\Controllers\ExhibitorPortalController::class, 'logout'])->name('exhibitor.logout');
+// Exhibitor app (PWA) for a signed-in exhibitor: home, visitors, badge scanning, booth profile, account.
+// The manifest and service worker sit under /exhibitor-portal so the worker's scope covers it all.
+Route::prefix('exhibitor-portal')->name('exhibitor.app.')->group(function () {
+    $c = \App\Http\Controllers\ExhibitorAppController::class;
+    Route::get('/manifest.webmanifest', [$c, 'manifest'])->name('manifest');
+    Route::get('/sw.js', [$c, 'worker'])->name('worker');
+    Route::get('/home', [$c, 'home'])->name('home');
+    Route::get('/visitors', [$c, 'visitors'])->name('visitors');
+    Route::get('/visitors/export', [$c, 'export'])->name('export');
+    Route::get('/visitors/{scan}', [$c, 'visitor'])->name('visitor');
+    Route::post('/visitors/{scan}/note', [$c, 'note'])->name('note');
+    Route::get('/visitors/{scan}/contact.vcf', [$c, 'contact'])->name('contact');
+    Route::get('/scan', [$c, 'scanner'])->name('scan');
+    Route::post('/scans', [$c, 'storeScan'])->name('scans.store')->middleware('throttle:120,1');
+    Route::get('/booth', [$c, 'booth'])->name('booth');
+    Route::get('/booth/edit', [$c, 'editBooth'])->name('booth.edit');
+    Route::post('/booth', [$c, 'updateBooth'])->name('booth.update');
+    Route::post('/booth/photos', [$c, 'addPhoto'])->name('booth.photos.store');
+    Route::delete('/booth/photos/{index}', [$c, 'removePhoto'])->whereNumber('index')->name('booth.photos.destroy');
+    Route::get('/booth/media/{file}', [$c, 'media'])->name('booth.media');
+    Route::get('/account', [$c, 'account'])->name('account');
+    Route::get('/install', [$c, 'install'])->name('install');
+    Route::get('/session', [$c, 'session'])->name('session');
+});
+
+// Host admin: invitations and the exhibition for the conference secretariat. Same staff accounts
+// as bcommz; Invitations needs the invite-manage permission, Stands and Stand requests need
+// exhibition-manage, Speakers needs speaker-manage (all granted to Admin).
+Route::prefix('host')->name('host.')->group(function () {
+    Route::redirect('/', '/host/login');
+    Route::get('/login', [\App\Http\Controllers\Host\AuthController::class, 'show'])->name('login');
+    Route::post('/login', [\App\Http\Controllers\Host\AuthController::class, 'login'])->name('login.submit')->middleware('throttle:20,1');
+    Route::post('/logout', [\App\Http\Controllers\Host\AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/invitations', [\App\Http\Controllers\Host\InvitationController::class, 'index'])->name('invites');
+    Route::post('/invitations', [\App\Http\Controllers\Host\InvitationController::class, 'store'])->name('invites.store');
+    Route::post('/invitations/{invite}/send', [\App\Http\Controllers\Host\InvitationController::class, 'send'])->name('invites.send');
+    Route::post('/invitations/import/check', [\App\Http\Controllers\Host\InvitationController::class, 'check'])->name('invites.check');
+    Route::post('/invitations/import', [\App\Http\Controllers\Host\InvitationController::class, 'import'])->name('invites.import');
+
+    Route::get('/stands', [\App\Http\Controllers\Host\ExhibitionController::class, 'stands'])->name('stands');
+    Route::post('/stands/{stand}/allocate', [\App\Http\Controllers\Host\ExhibitionController::class, 'allocate'])->name('stands.allocate');
+    Route::post('/stands/{stand}/resend', [\App\Http\Controllers\Host\ExhibitionController::class, 'resend'])->name('stands.resend');
+    Route::delete('/stands/{stand}', [\App\Http\Controllers\Host\ExhibitionController::class, 'release'])->name('stands.release');
+    Route::get('/stand-requests', [\App\Http\Controllers\Host\ExhibitionController::class, 'requests'])->name('requests');
+
+    Route::get('/speakers', [\App\Http\Controllers\Host\SpeakerController::class, 'index'])->name('speakers');
+    Route::get('/speakers/export', [\App\Http\Controllers\Host\SpeakerController::class, 'export'])->name('speakers.export');
+    Route::get('/speakers/{application}', [\App\Http\Controllers\Host\SpeakerController::class, 'show'])->name('speakers.show');
+    Route::get('/speakers/{application}/photo', [\App\Http\Controllers\Host\SpeakerController::class, 'photo'])->name('speakers.photo');
+    Route::post('/stand-requests/{standRequest}/decline', [\App\Http\Controllers\Host\ExhibitionController::class, 'decline'])->name('requests.decline');
+    Route::post('/stand-requests/{standRequest}/reopen', [\App\Http\Controllers\Host\ExhibitionController::class, 'reopen'])->name('requests.reopen');
+});
 // Registration with the code from an invitation (/registration?code=...): confirm the prefilled
 // details, then a profile is created and the confirmation email with the QR code is sent.
-Route::get('/registration', [\App\Http\Controllers\RegistrationController::class, 'show'])->name('registration');
+Route::get('/registration', [\App\Http\Controllers\RegistrationController::class, 'show'])->name('registration')->middleware('throttle:30,1');
+Route::post('/registration/code', [\App\Http\Controllers\RegistrationController::class, 'check'])->name('registration.code')->middleware('throttle:10,1');
 Route::post('/registration', [\App\Http\Controllers\RegistrationController::class, 'store'])->name('registration.store')->middleware('throttle:20,1');
 
 // bcommz → Invitations: personal invitations with a registration code, printed or emailed.

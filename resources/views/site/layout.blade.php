@@ -18,6 +18,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="description" content="@yield('description', 'Host Communities Development Conference 2027 in Abuja — three days of plenaries, technical papers and practical commitments for host community development.')">
   <meta name="theme-color" content="#061b16">
   <title>@yield('title', 'Host Communities Development Conference 2027 · Abuja')</title>

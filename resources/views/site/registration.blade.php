@@ -22,6 +22,8 @@
   .code-row input:focus { outline: none; border-color: var(--green); background: var(--white); box-shadow: 0 0 0 4px rgba(229,189,85,.28); }
   .code-row input[aria-invalid="true"] { border-color: #c4572f; }
   .code-error { margin: 10px 0 0; color: #a2401b; font-size: .84rem; }
+  .reg-code .captcha-field { display: flex; flex-direction: column; margin-top: 18px; }
+  .reg-code-submit { margin-top: 18px; }
   #registration-success { padding-top: clamp(24px, 6vw, 72px); }
   #registration-success:focus { outline: none; }
   .field-error { margin: 0; color: #a2401b; font-size: .8rem; }
@@ -51,15 +53,20 @@
 
         @if (session('error'))<p class="form-alert" role="alert">{{ session('error') }}</p>@endif
 
-        <form class="reg-code" action="{{ route('registration') }}" method="GET" data-loading>
+        @php
+          $codeError = $errors->first('code') ?: ($notFound ? 'We couldn’t find the code '.$code.'. Check your invitation and try again.' : null);
+        @endphp
+        <form class="reg-code" action="{{ route('registration.code') }}" method="POST" data-loading>
+          @csrf
           <label for="code">Registration code</label>
           <div class="code-row">
-            <input id="code" name="code" value="{{ $notFound ? $code : '' }}" placeholder="e.g. HCDC-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus @if ($notFound) aria-invalid="true" aria-describedby="code-error" @endif>
-            <button class="button-gold" type="submit" data-loading-text="Checking code…">Continue <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+            <input id="code" name="code" value="{{ old('code', $code) }}" placeholder="e.g. HCDC-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required @unless ($code) autofocus @endunless @if ($codeError) aria-invalid="true" aria-describedby="code-error" @endif>
           </div>
-          @if ($notFound)
-            <p class="code-error" id="code-error" role="alert">We couldn’t find the code {{ $code }}. Check your invitation and try again.</p>
+          @if ($codeError)
+            <p class="code-error" id="code-error" role="alert">{{ $codeError }}</p>
           @endif
+          @include('partials.captcha')
+          <button class="button-gold reg-code-submit" type="submit" data-loading-text="Checking code…">Continue <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
         </form>
 
       @elseif ($state === 'used')
@@ -171,6 +178,7 @@
             <span>I confirm these details are correct.</span>
           </label>
           @error('consent')<p class="field-error" id="consent-error">{{ $message }}</p>@enderror
+          @include('partials.captcha')
           <div class="plain-submit">
             <button class="button-gold" type="submit" data-loading-text="Confirming…">Confirm registration <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
           </div>

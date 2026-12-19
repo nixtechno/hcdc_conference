@@ -4,7 +4,7 @@
     ['About', url('/').'#about'],
     ['Programme', url('/').'#programme'],
     ['Speakers', url('/').'#speakers'],
-    ['Exhibition', url('/').'#exhibition'],
+    ['Exhibition', route('exhibition'), 'exhibition'],
     ['Awards', url('/').'#awards'],
     ['Partners', url('/').'#partners'],
   ];
@@ -15,8 +15,8 @@
       <img src="{{ asset('assets/hcdc-2027.svg') }}" width="1406" height="414" alt="HCDC 2027 — Host Communities Development Conference">
     </a>
     <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-      @foreach ($navLinks as [$label, $href])
-        <a href="{{ $href }}">{{ $label }}</a>
+      @foreach ($navLinks as $link)
+        <a href="{{ $link[1] }}" @if (isset($link[2]) && request()->routeIs($link[2])) aria-current="page" @endif>{{ $link[0] }}</a>
       @endforeach
       <a href="{{ route('speaker.registration') }}" @if (request()->routeIs('speaker.registration')) aria-current="page" @endif>Speak at HCDC</a>
     </nav>

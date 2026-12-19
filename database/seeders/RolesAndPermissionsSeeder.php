@@ -29,7 +29,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'transaction', 'transactions', 'exchange-rate', 'coupon', 'finance-approve', 'invoice-upload',
         // Codes and invitations
         'sponsorcode-list', 'sponsorcode-create', 'sponsorcode-update', 'generalcode-create',
-        'workshop-speakers-code-create', 'conference-speakers-code-create', 'invite-manage',
+        'workshop-speakers-code-create', 'conference-speakers-code-create', 'invite-manage', 'exhibition-manage', 'speaker-manage',
         // Sponsors, exhibition, speakers, media
         'sponsor-list', 'sponsor-create', 'sponsor-edit', 'sponsor-delete',
         'exhibitor-list', 'booth-list', 'speakers', 'speakers-list', 'media', 'sms',

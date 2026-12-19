@@ -2,16 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\InvitationMail;
 use App\Models\Invite;
+use App\Support\InviteImport;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -40,24 +35,7 @@ class InviteImportController extends Controller
         'note' => 'Note (staff only)',
     ];
 
-    /** Other headings people are likely to use, so a hand-made sheet still works. */
-    private const ALIASES = [
-        'passtype' => 'type', 'type' => 'type', 'pass' => 'type',
-        'title' => 'title',
-        'firstname' => 'firstname', 'first' => 'firstname', 'givenname' => 'firstname',
-        'lastname' => 'lastname', 'last' => 'lastname', 'surname' => 'lastname',
-        'email' => 'email', 'emailaddress' => 'email',
-        'phone' => 'contactnumber', 'phonenumber' => 'contactnumber', 'contactnumber' => 'contactnumber', 'mobile' => 'contactnumber',
-        'designation' => 'position', 'position' => 'position', 'jobtitle' => 'position',
-        'organisation' => 'organisation', 'organization' => 'organisation', 'company' => 'organisation',
-        'streetaddress' => 'address', 'address' => 'address',
-        'city' => 'city', 'town' => 'city', 'citytown' => 'city',
-        'state' => 'state', 'region' => 'state', 'stateregion' => 'state',
-        'country' => 'location', 'location' => 'location',
-        'note' => 'note', 'notes' => 'note', 'notestaffonly' => 'note',
-    ];
-
-    private const MAX_ROWS = 1000;
+    private const MAX_ROWS = InviteImport::MAX_ROWS;
 
     public function __construct()
     {
@@ -124,7 +102,7 @@ class InviteImportController extends Controller
         ], ['file.mimes' => 'Upload the template as an Excel (.xlsx, .xls) or CSV file.'], ['file' => 'file']);
 
         try {
-            $rows = $this->readRows($request->file('file'));
+            $rows = InviteImport::read($request->file('file'));
         } catch (\Throwable $e) {
             Log::warning('Invite bulk upload could not be read: '.$e->getMessage());
 
@@ -141,37 +119,18 @@ class InviteImportController extends Controller
             return back()->with('error', 'That file has '.count($rows).' guests. Upload at most '.self::MAX_ROWS.' at a time.');
         }
 
-        [$valid, $problems] = $this->check($rows);
+        [$valid, $problems] = InviteImport::check($rows);
         if ($problems) {
             return back()->with('import_problems', $problems)
                 ->with('error', 'Nothing was created. Fix the '.count($problems).' '.(count($problems) === 1 ? 'row' : 'rows').' below and upload the file again.');
         }
 
-        $invites = DB::transaction(function () use ($valid) {
-            return array_map(function ($data) {
-                $invite = new Invite($data);
-                $invite->code = Invite::generateCode();
-                $invite->create_user_id = Auth::id();
-                $invite->save();
-
-                return $invite;
-            }, $valid);
-        });
+        $invites = InviteImport::create($valid);
 
         $message = 'Created '.count($invites).' '.(count($invites) === 1 ? 'invitation' : 'invitations').'.';
 
         if ($request->boolean('email')) {
-            @set_time_limit(0);
-            $failed = 0;
-            foreach ($invites as $invite) {
-                try {
-                    Mail::to($invite->email, $invite->full_name)->send(new InvitationMail($invite));
-                    $invite->forceFill(['emailed_at' => now(), 'email_count' => 1])->save();
-                } catch (\Throwable $e) {
-                    $failed++;
-                    Log::error('Invitation email failed for invite '.$invite->id.': '.$e->getMessage());
-                }
-            }
+            $failed = InviteImport::email($invites);
             $sent = count($invites) - $failed;
             $message .= ' Emailed '.$sent.'.';
             if ($failed) {
@@ -184,81 +143,6 @@ class InviteImportController extends Controller
 
         return redirect()->route('invites.index', ['status' => 'not_sent'])
             ->with('success', $message.' They are under Not sent: print or email them from the list.');
-    }
-
-    /** Rows as [spreadsheet row number => [field => value]], skipping blank rows. */
-    private function readRows($file): array
-    {
-        $ext = strtolower($file->getClientOriginalExtension());
-        $reader = IOFactory::createReader(['xls' => 'Xls', 'csv' => 'Csv', 'txt' => 'Csv'][$ext] ?? 'Xlsx');
-        $reader->setReadDataOnly(true);
-        $book = $reader->load($file->getRealPath());
-        $sheet = $book->getSheetByName('Invitations') ?? $book->getSheet(0);
-        $grid = $sheet->toArray(null, true, false, false);
-
-        $headings = array_shift($grid) ?? [];
-        $map = [];
-        foreach ($headings as $i => $heading) {
-            $key = preg_replace('/[^a-z]/', '', strtolower((string) $heading));
-            if (isset(self::ALIASES[$key]) && ! in_array(self::ALIASES[$key], $map, true)) {
-                $map[$i] = self::ALIASES[$key];
-            }
-        }
-        $missing = array_diff(['type', 'firstname', 'lastname', 'email'], $map);
-        if ($missing) {
-            $names = array_map(fn ($f) => rtrim(self::COLUMNS[$f], ' *'), $missing);
-
-            return ['error' => 'The heading row is missing '.implode(', ', $names).'. Download the template and copy your guests into it.'];
-        }
-
-        $rows = [];
-        foreach ($grid as $n => $cells) {
-            $row = [];
-            foreach ($map as $i => $field) {
-                $value = trim((string) ($cells[$i] ?? ''));
-                $row[$field] = $value === '' ? null : $value;
-            }
-            if (array_filter($row, fn ($v) => $v !== null)) {
-                $rows[$n + 2] = $row;
-            }
-        }
-
-        return $rows;
-    }
-
-    /** @return array{0: array, 1: array} valid rows and [row number => [messages]] */
-    private function check(array $rows): array
-    {
-        $types = array_combine(array_map('strtolower', Invite::TYPES), Invite::TYPES);
-        $existing = Invite::whereIn('email', array_filter(array_map(fn ($r) => strtolower($r['email'] ?? ''), $rows)))
-            ->pluck('code', 'email')->mapWithKeys(fn ($code, $email) => [strtolower($email) => $code]);
-        $seen = [];
-        $valid = [];
-        $problems = [];
-
-        foreach ($rows as $n => $row) {
-            $row['type'] = $types[strtolower($row['type'] ?? '')] ?? $row['type'];
-            $row['email'] = isset($row['email']) ? strtolower($row['email']) : null;
-            $row['location'] = $row['location'] ?? 'Nigeria';
-
-            $messages = Validator::make($row, Invite::rules(), [], Invite::attributeNames())->errors()->all();
-            if ($row['email']) {
-                if (isset($seen[$row['email']])) {
-                    $messages[] = 'This email is also on row '.$seen[$row['email']].'.';
-                } elseif (isset($existing[$row['email']])) {
-                    $messages[] = 'This guest already has an invitation ('.$existing[$row['email']].').';
-                }
-                $seen[$row['email']] ??= $n;
-            }
-
-            if ($messages) {
-                $problems[$n] = ['name' => trim(($row['firstname'] ?? '').' '.($row['lastname'] ?? '')), 'messages' => $messages];
-            } else {
-                $valid[] = $row;
-            }
-        }
-
-        return [$valid, $problems];
     }
 
     private function dropdown($sheet, string $field, array $options, ?string $prompt): void

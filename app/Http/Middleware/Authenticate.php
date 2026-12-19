@@ -52,7 +52,8 @@ class Authenticate extends Middleware
     protected function redirectTo($request)
     {
         if (! $request->expectsJson()) {
-            return route('login');
+            // The host admin has its own sign-in page.
+            return $request->is('host', 'host/*') ? route('host.login') : route('login');
         }
     }
 }

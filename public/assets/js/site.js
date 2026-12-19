@@ -50,7 +50,73 @@
     button.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${button.dataset.loadingText || 'Please wait…'}</span>`;
     setTimeout(() => resolve(restore), ms);
   });
-  window.HCDC = Object.assign(window.HCDC || {}, { loading });
+  // JSON requests to the app. body: a FormData, a plain object, or nothing. Resolves to
+  // { ok, status, data } and never rejects; a network failure gives status 0 and a message.
+  // Validation errors (422) come back as data.errors { field: [messages] } and data.message.
+  const send = (url, { method = 'POST', body } = {}) => {
+    const token = document.querySelector('meta[name="csrf-token"]');
+    const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+    if (token) headers['X-CSRF-TOKEN'] = token.content;
+    let payload = body;
+    if (body && !(body instanceof FormData)) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
+    return fetch(url, { method, headers, body: payload, credentials: 'same-origin' })
+      .then((res) => res.json().catch(() => ({})).then((data) => {
+        if (res.status === 419) data.message = 'This page has been open a while. Reload it and try again.';
+        else if (!res.ok && !data.message) data.message = 'Something went wrong. Try again in a moment.';
+        return { ok: res.ok, status: res.status, data };
+      }))
+      .catch(() => ({ ok: false, status: 0, data: { message: 'You seem to be offline. Check your connection and try again.' } }));
+  };
+  // Keep a button in its "processing" state while a request runs (at least a short moment).
+  const working = (button, request) => Promise.all([loading(button, 450), request]).then(([restore, result]) => { restore(); return result; });
+  // reCAPTCHA (resources/views/partials/captcha.blade.php). Widgets render explicitly so a page
+  // can have more than one. ok(form): true if the form has no widget or it's ticked; otherwise it
+  // shows a note under the widget. reset(form): a new tick is needed after every submit.
+  const widgetOf = (form) => {
+    const el = form && form.querySelector('.g-recaptcha');
+    return el && window.grecaptcha && el.dataset.widget !== undefined ? { el, id: Number(el.dataset.widget) } : null;
+  };
+  window.hcdcCaptchaReady = () => {
+    document.querySelectorAll('.g-recaptcha').forEach((el) => {
+      if (el.dataset.widget !== undefined) return;
+      // Less than the widget's 304px to spare (small phones): use reCAPTCHA's compact size. A hidden
+      // form step measures 0, so it keeps the normal size.
+      const room = el.parentNode.clientWidth;
+      el.dataset.widget = window.grecaptcha.render(el, {
+        sitekey: el.dataset.sitekey,
+        size: el.dataset.size || (room > 0 && room < 304 ? 'compact' : 'normal'),
+        callback: () => { const note = el.parentNode.querySelector('.field-error'); if (note) note.remove(); },
+      });
+    });
+  };
+  const captcha = {
+    note(form, message) {
+      const box = form.querySelector('.captcha-field');
+      if (!box) return;
+      const old = box.querySelector('.field-error');
+      if (old) old.remove();
+      box.append(Object.assign(document.createElement('p'), { className: 'field-error', textContent: message }));
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
+    ok(form) {
+      const field = form && form.querySelector('.captcha-field');
+      if (!field) return true;
+      const widget = widgetOf(form);
+      if (widget && window.grecaptcha.getResponse(widget.id)) return true;
+      captcha.note(form, widget ? 'Tick “I’m not a robot” first.' : 'The robot check is still loading. Try again in a moment.');
+      return false;
+    },
+    reset(form) {
+      const widget = widgetOf(form);
+      if (widget) window.grecaptcha.reset(widget.id);
+    },
+  };
+  // Plain forms with a widget: don't submit until it's ticked.
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (form.matches('form[data-loading]') && !captcha.ok(form)) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  window.HCDC = Object.assign(window.HCDC || {}, { loading, send, working, captcha });
 
   // Plain GET/POST forms marked data-loading: show the processing state, then submit.
   document.querySelectorAll('form[data-loading]').forEach((form) => {

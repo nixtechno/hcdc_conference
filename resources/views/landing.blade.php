@@ -738,6 +738,9 @@
     .exhibition-contact { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; background: var(--gold); color: var(--ink); text-decoration: none; font-size: .84rem; font-weight: 800; transition: transform .2s ease, background .2s ease; }
     .exhibition-contact svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .exhibition-contact:hover, .exhibition-contact:focus-visible { background: #ffda8e; transform: translateY(-2px); }
+    .exhibition-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+    .exhibition-more { display: inline-flex; align-items: center; min-height: 44px; color: var(--white); font-size: .84rem; font-weight: 800; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+    .exhibition-more:hover, .exhibition-more:focus-visible { color: var(--gold); }
 
     .partners-section { padding: clamp(86px, 9vw, 132px) 24px 0; background: var(--white); }
     .partners-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; margin-top: 52px; overflow: hidden; border: 1px solid #dfe3dd; border-radius: 18px; background: #dfe3dd; }
@@ -793,21 +796,32 @@
     .award-link { display: inline-flex; margin-top: 32px; color: var(--white); font-size: .8rem; font-weight: 800; text-underline-offset: 5px; }
 
     .registration-section { padding: clamp(40px, 5vw, 72px) 24px clamp(84px, 9vw, 126px); background: var(--white); }
-    .register-band { display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; padding: clamp(36px, 6vw, 72px); border-radius: 28px; background: #0b0d0c; color: var(--white); }
+    .register-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(368px, 420px); gap: clamp(32px, 5vw, 72px); align-items: center; padding: clamp(36px, 6vw, 72px); border-radius: 28px; background: #0b0d0c; color: var(--white); }
     .register-band .section-kicker { color: var(--gold); }
     .register-band h2 { max-width: 720px; margin: 0 0 14px; color: var(--white); font-size: clamp(2.6rem, 4.8vw, 4.9rem); line-height: .98; letter-spacing: -.02em; }
     .register-band p { max-width: 650px; margin: 0; color: rgba(255,255,255,.62); font-size: .98rem; line-height: 1.7; }
-    .register-card { padding: 28px; border-radius: 18px; background: var(--white); color: var(--ink); }
+    .register-steps { display: grid; gap: 0; max-width: 460px; margin: 30px 0 0; padding: 0; list-style: none; counter-reset: reg; border-top: 1px solid rgba(255,255,255,.14); }
+    .register-steps li { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.82); font-size: .9rem; font-weight: 600; counter-increment: reg; }
+    .register-steps li::before { content: counter(reg); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(229,189,85,.55); border-radius: 50%; color: var(--gold); font-size: .76rem; font-weight: 800; }
+
+    /* The code card: code, then the reCAPTCHA, then Continue. 368px minimum keeps the 304px widget inside 32px padding. */
+    .register-card { padding: 32px; border-radius: 20px; background: var(--white); color: var(--ink); }
     .register-card small { display: block; color: #124a3b; font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-    .register-card strong { display: block; margin: 10px 0 20px; font-size: 1.45rem; line-height: 1.15; letter-spacing: -.04em; }
-    .register-pill { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; border-radius: 999px; background: var(--gold); color: var(--ink); text-decoration: none; font-size: .82rem; font-weight: 800; transition: transform .2s ease, background .2s ease; }
+    .register-card strong { display: block; margin: 8px 0 22px; font-size: 1.45rem; line-height: 1.15; letter-spacing: -.04em; }
+    .code-label { display: block; margin-bottom: 8px; color: var(--ink); font-size: .78rem; font-weight: 700; }
+    .code-input { display: block; width: 100%; min-height: 54px; padding: 0 18px; border: 1px solid #d3d9d2; border-radius: 14px; background: #fbfcfa; color: var(--ink); font: 800 1rem var(--sans); letter-spacing: .14em; text-transform: uppercase; transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+    .code-input::placeholder { color: #9aa39e; font-weight: 600; letter-spacing: .06em; text-transform: none; }
+    .code-input:focus { outline: none; border-color: var(--green); background: var(--white); box-shadow: 0 0 0 4px rgba(229,189,85,.32); }
+    .code-input[aria-invalid="true"] { border-color: #c4572f; }
+    .register-card .code-error { margin: 8px 0 0; color: #a2401b; font-size: .8rem; font-weight: 600; line-height: 1.45; }
+    .register-card .captcha-field { display: flex; flex-direction: column; align-items: center; margin: 20px 0 0; padding-top: 20px; border-top: 1px solid #e7ebe5; }
+    .register-card .captcha-field .field-error { align-self: stretch; margin-top: 8px; text-align: center; }
+    .register-pill { display: flex; gap: 10px; width: 100%; min-height: 52px; margin-top: 20px; align-items: center; justify-content: center; border-radius: 999px; background: var(--gold); color: var(--ink); text-decoration: none; font-size: .86rem; font-weight: 800; transition: transform .2s ease, background .2s ease; }
+    .register-pill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
     .register-pill:hover, .register-pill:focus-visible { background: #ffda8e; transform: translateY(-2px); }
+    .register-pill:hover svg { transform: translateX(3px); }
     button.register-pill { border: 0; font-family: var(--sans); cursor: pointer; }
-    .register-card strong { margin-bottom: 18px; }
-    .code-input { width: 100%; min-height: 52px; margin-bottom: 10px; padding: 0 18px; border: 1px solid #d3d9d2; border-radius: 999px; background: #fbfcfa; color: var(--ink); font: 800 .95rem var(--sans); letter-spacing: .12em; text-align: center; text-transform: uppercase; transition: border-color .2s ease, box-shadow .2s ease; }
-    .code-input::placeholder { color: #9aa39e; font-weight: 600; letter-spacing: .04em; text-transform: none; }
-    .code-input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px rgba(229,189,85,.32); }
-    .register-band .code-help { max-width: none; margin: 14px 0 0; color: #66716c; font-size: .74rem; line-height: 1.55; text-align: center; }
+    .register-band .code-help { max-width: none; margin: 16px 0 0; color: #66716c; font-size: .76rem; line-height: 1.55; text-align: center; }
 
     @keyframes nav-drop {
       from { opacity: 0; transform: translate(-50%, -24px); }
@@ -886,6 +900,7 @@
       .awards-copy { width: 68%; }
       .award-ghost { right: -120px; max-width: 62vw; opacity: .2; }
       .register-band { grid-template-columns: 1fr; }
+      .register-card { width: 100%; max-width: 460px; }
     }
 
     @media (max-width: 620px) {
@@ -967,6 +982,8 @@
       .exhibition-card::before { background: linear-gradient(180deg, rgba(6,27,22,0) 0, rgba(6,27,22,.6) 170px, #061b16 290px); }
       .exhibition-copy { padding: 0 22px 28px; }
       .exhibition-contact { display: flex; justify-content: center; }
+      .exhibition-actions { flex-direction: column; align-items: stretch; }
+      .exhibition-more { justify-content: center; }
       .overview-layout { grid-template-columns: 1fr; gap: 26px; }
       .overview-photo { min-height: 0; aspect-ratio: 1.8; }
       .overview-photo img { object-position: center 30%; }
@@ -980,7 +997,10 @@
       .award-meta { display: block; }
       .award-detail { margin-right: 0; padding-right: 0; }
       .award-detail + .award-detail { border-left: 0; border-top: 1px solid rgba(255,255,255,.14); padding-left: 0; }
-      .register-band { padding: 30px 22px; border-radius: 24px; }
+      .register-band { padding: 30px 22px 0; border-radius: 24px 24px 0 0; gap: 26px; }
+      .register-steps { margin-top: 24px; }
+      /* Phones: the card runs edge to edge along the bottom of the band, so the widget fits. */
+      .register-card { max-width: none; width: auto; margin: 0 -22px; padding: 26px 20px 28px; border-radius: 22px 22px 0 0; }
     }
 
     @media (max-height: 720px) and (min-width: 621px) {
@@ -1268,10 +1288,12 @@
           <img class="exhibition-bg" src="assets/exhibition-booth.webp" width="1672" height="941" alt="" loading="lazy">
           <div class="exhibition-copy">
             <span class="section-kicker">Exhibition</span>
-            <h2 id="exhibition-title">Exhibit at the conference.</h2>
-            <p>Put your organisation in front of host communities, regulators, operators and development partners. The exhibition area opens on 6 April at the Abuja Continental Hotel, alongside the conference programme.</p>
-            <!-- TODO: replace with the organisers' exhibition contact email once confirmed. -->
-            <a class="exhibition-contact" href="mailto:?subject=Exhibiting%20at%20HCDC%202027">Contact us to exhibit <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <h2 id="exhibition-title">Explore the exhibition.</h2>
+            <p>Meet the operators, regulators, trustees and development partners working with host communities. The exhibition opens on 6 April at the Abuja Continental Hotel, with 44 stands around the session halls.</p>
+            <div class="exhibition-actions">
+              <a class="exhibition-contact" href="{{ route('exhibition') }}">Explore the exhibition <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+              <a class="exhibition-more" href="{{ route('exhibition') }}#exhibit">Want to exhibit?</a>
+            </div>
           </div>
         </div>
       </div>
@@ -1326,13 +1348,22 @@
           <span class="section-kicker">Registration</span>
           <h2 id="registration-title">Be part of the road ahead.</h2>
           <p>Received a registration code from the organisers? Enter it to confirm your place and complete your delegate details.</p>
+          <ol class="register-steps">
+            <li>Enter the code from your invitation</li>
+            <li>Confirm your delegate details</li>
+            <li>Get your QR code by email</li>
+          </ol>
         </div>
-        <form class="register-card from-right" data-reveal style="--delay:.08s" action="{{ route('registration') }}" method="GET" aria-labelledby="code-card-title" data-loading>
+        @php $codeError = $errors->first('code'); @endphp
+        <form class="register-card from-right" data-reveal style="--delay:.08s" action="{{ route('registration.code') }}" method="POST" aria-labelledby="code-card-title" novalidate data-code-form>
+          @csrf
           <small>Registration code</small>
           <strong id="code-card-title">Complete your registration</strong>
-          <label class="visually-hidden" for="reg-code">Registration code</label>
-          <input class="code-input" id="reg-code" name="code" placeholder="Enter your code" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-          <button class="register-pill" type="submit" data-loading-text="Checking code…" style="gap:10px">Continue</button>
+          <label class="code-label" for="reg-code">Code from your invitation</label>
+          <input class="code-input" id="reg-code" name="code" value="{{ old('code') }}" placeholder="e.g. HCDC-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="reg-code-error" @if ($codeError) aria-invalid="true" @endif>
+          <p class="code-error" id="reg-code-error" role="alert" @unless ($codeError) hidden @endunless>{{ $codeError }}</p>
+          @include('partials.captcha')
+          <button class="register-pill" type="submit" data-loading-text="Checking code…">Continue <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
           <p class="code-help">No code yet? Registration details will be announced by the organisers.</p>
         </form>
       </div>
@@ -1341,6 +1372,40 @@
 
 @push('scripts')
   <script>
+    // Registration code card: checks the code and the reCAPTCHA, then opens the details step.
+    (() => {
+      const form = document.querySelector('[data-code-form]');
+      if (!form || !window.HCDC) return;
+      const input = form.querySelector('#reg-code');
+      const error = form.querySelector('#reg-code-error');
+      const button = form.querySelector('[type="submit"]');
+      const say = (message) => {
+        error.textContent = message || '';
+        error.hidden = !message;
+        if (message) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+      };
+      input.addEventListener('input', () => { if (!error.hidden) say(''); });
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (form.dataset.sending) return;
+        if (!input.value.trim()) { say('Enter the registration code from your invitation.'); input.focus(); return; }
+        if (!HCDC.captcha.ok(form)) return;
+        form.dataset.sending = '1';
+        HCDC.working(button, HCDC.send(form.action, { body: new FormData(form) })).then((result) => {
+          if (result.ok && result.data.redirect) {
+            HCDC.loading(button, 15000);
+            window.location.assign(result.data.redirect);
+            return;
+          }
+          delete form.dataset.sending;
+          const errors = result.data.errors || {};
+          HCDC.captcha.reset(form);
+          if (errors['g-recaptcha-response']) HCDC.captcha.note(form, errors['g-recaptcha-response'][0]);
+          else { say(errors.code ? errors.code[0] : result.data.message); input.focus(); }
+        });
+      });
+    })();
+
     const video = document.getElementById('hero-video');
     const toggle = document.querySelector('.play-toggle');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');

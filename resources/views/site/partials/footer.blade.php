@@ -11,7 +11,8 @@
         <a href="{{ url('/') }}#about">About the gathering</a>
         <a href="{{ url('/') }}#programme">Programme</a>
         <a href="{{ url('/') }}#speakers">Speakers</a>
-        <a href="{{ url('/') }}#exhibition">Exhibition</a>
+        <a href="{{ route('exhibition') }}">Exhibition</a>
+        <a href="{{ route('exhibitor.portal') }}">Exhibitor portal</a>
         <a href="{{ url('/') }}#awards">Gala &amp; Awards</a>
         <a href="{{ url('/') }}#partners">Partners</a>
       </div>

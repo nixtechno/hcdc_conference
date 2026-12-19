@@ -3,21 +3,14 @@
 @section('title', 'Speaker registration · HCDC 2027')
 @section('description', 'Apply to speak at the Host Communities Development Conference 2027, 6–8 April in Abuja.')
 
-@php
-  // The six breakout sessions from the draft programme.
-  $tracks = [
-    ['inclusion', 'Inclusion: Prosperity for All', 'Main Hall · 10:15'],
-    ['sustainability', 'Sustainability: Sustaining the Promise', 'Main Hall · 13:45'],
-    ['governance', 'Governance & Trustee Effectiveness', 'Hall A · 10:15'],
-    ['delivery', 'Delivering the Promise', 'Hall A · 13:45'],
-    ['energy', 'Energy Security & Transition', 'Hall B · 10:15'],
-    ['climate', 'Climate Resilience & Well-being', 'Hall B · 13:45'],
-  ];
-  $formats = ['Technical paper', 'Panel discussion', 'Keynote or plenary address', 'Poster presentation'];
-@endphp
+{{-- Speaker application (SpeakerApplicationController): three steps, sent with JavaScript, with
+     reCAPTCHA on the last step. $tracks and $formats come from App\Support\SpeakerProgramme. --}}
 
 @push('styles')
 <style>
+  .sr-form .field-error { margin: 6px 0 0; color: #a2401b; font-size: .8rem; font-weight: 600; }
+  .sr-form .form-alert { margin: 18px 0 0; padding: 14px 18px; border-left: 3px solid #c4572f; background: #fbf1ec; color: #7a2f14; font-size: .88rem; line-height: 1.55; }
+  .sr-form .captcha-field { margin-top: 18px; }
   /* Track choice: a plain radio list (layout and groups are shared .plain-* styles in site.css). */
   .sr-tracks { display: grid; gap: 2px; margin: 0 0 22px; padding: 0; border: 0; }
   .sr-tracks > legend { margin-bottom: 8px; padding: 0; font-size: .78rem; font-weight: 700; }
@@ -109,12 +102,8 @@
         </ol>
       </div>
 
-      {{-- Not wired to a controller yet. Field names follow the existing profile_front speaker
-           form (title, firstname, lastname, organisation, position, email, contactnumber,
-           location, abstractq, bio, linkedin, twitter, facebook). --}}
-      <form class="plain-form sr-form" id="speaker-form" method="POST" action="#" enctype="multipart/form-data" novalidate>
+      <form class="plain-form sr-form" id="speaker-form" method="POST" action="{{ route('speaker.registration.store') }}" enctype="multipart/form-data" novalidate>
         @csrf
-        <input type="hidden" name="speaker_apply" value="2">
 
         <span class="sr-count" id="sr-count" tabindex="-1" aria-live="polite">Step 1 of 3</span>
         <fieldset class="plain-group" data-step="1">
@@ -165,7 +154,7 @@
           <legend>Your session</legend>
           <fieldset class="sr-tracks">
             <legend>Preferred track</legend>
-            @foreach ($tracks as [$value, $label, $hall])
+            @foreach ($tracks as $value => [$label, $hall])
               <label class="sr-track" for="track-{{ $value }}">
                 <input type="radio" id="track-{{ $value }}" name="track" value="{{ $value }}" required>
                 <span><strong>{{ $label }}</strong><small>{{ $hall }}</small></span>
@@ -230,6 +219,8 @@
             <input type="checkbox" name="consent" value="1" required>
             <span>I confirm these details are accurate and agree that, if selected, HCDC 2027 may publish my name, photo, organisation and biography.</span>
           </label>
+          <p class="form-alert" role="alert" data-form-error hidden></p>
+          @include('partials.captcha')
         </fieldset>
 
         <div class="sr-nav">
@@ -240,7 +231,7 @@
       </form>
     </div>
 
-    {{-- Shown after a successful submit (front-end demo: nothing is sent yet). --}}
+    {{-- Shown once the application is saved. --}}
     <dialog class="site-modal" id="speaker-success" aria-labelledby="speaker-success-title">
       <button class="site-modal-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="site-modal-body done">
@@ -297,8 +288,8 @@
       if (event.dataTransfer.files.length) { photo.files = event.dataTransfer.files; showPhoto(); }
     });
 
-    // Front-end demo: validate in the browser, then confirm in a modal. Closing it clears the
-    // form for the next run. TODO: post to the speaker controller once wired up.
+    // Validate each step in the browser, send the whole form, then confirm in a modal. Server
+    // errors take you back to the step with the first problem. Closing the modal clears the form.
     const form = document.getElementById('speaker-form');
     const modal = document.getElementById('speaker-success');
 
@@ -357,12 +348,15 @@
       event.preventDefault();
       if (current < steps.length) { goNext(); return; } // Enter in an earlier step moves on
       if (!form.checkValidity()) { form.reportValidity(); return; }
+      clearErrors();
+      if (!HCDC.captcha.ok(form)) return;
       const values = {
         firstname: form.elements.firstname.value.trim(),
         email: form.elements.email.value.trim(),
       };
-      HCDC.loading(submitButton, 1400).then((restore) => {
-        restore();
+      HCDC.working(submitButton, HCDC.send(form.action, { body: new FormData(form) })).then((result) => {
+        HCDC.captcha.reset(form);
+        if (!result.ok) { showErrors(result); return; }
         modal.querySelectorAll('[data-out]').forEach((el) => { el.textContent = values[el.dataset.out]; });
         const body = modal.querySelector('.done');
         body.classList.remove('is-done');
@@ -371,10 +365,41 @@
         body.classList.add('is-done');
       });
     });
+    // Server errors: a note under each field; jump to the step holding the first one.
+    const formError = form.querySelector('[data-form-error]');
+    const clearErrors = () => {
+      form.querySelectorAll('.field-error').forEach((n) => n.remove());
+      form.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
+      formError.hidden = true;
+    };
+    const showErrors = (result) => {
+      const errors = result.data.errors || {};
+      let first = null;
+      Object.entries(errors).forEach(([name, messages]) => {
+        if (name === 'g-recaptcha-response') { HCDC.captcha.note(form, messages[0]); return; }
+        const input = form.elements[name];
+        const node = input && (input.length && !input.tagName ? input[0] : input);
+        const box = node && (node.closest('.field') || node.closest('.sr-tracks') || node.closest('.plain-consent'));
+        if (!box) return;
+        node.setAttribute('aria-invalid', 'true');
+        box.after(Object.assign(document.createElement('p'), { className: 'field-error', textContent: messages[0] }));
+        if (!first) first = node;
+      });
+      if (first) {
+        const step = Number(first.closest('[data-step]').dataset.step);
+        if (step !== current) showStep(step);
+        first.focus();
+      } else if (!errors['g-recaptcha-response']) {
+        formError.textContent = result.data.message;
+        formError.hidden = false;
+      }
+    };
+
     modal.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => modal.close()));
     modal.addEventListener('click', (event) => { if (event.target === modal) modal.close(); });
     modal.addEventListener('close', () => {
       form.reset();
+      clearErrors();
       form.querySelectorAll('[data-word-limit]').forEach((field) => field.dispatchEvent(new Event('input')));
       thumb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
       photoName.innerHTML = 'Drop a photo here or <u>browse</u>';

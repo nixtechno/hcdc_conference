@@ -24,7 +24,7 @@ class InvitationMail extends Mailable
         return $this->subject('You’re invited to HCDC 2027: your registration code inside')
             ->view('emails.hcdc.invitation', [
                 'invite' => $this->invite,
-                'registerUrl' => route('registration', ['code' => $this->invite->code]),
+                'registerUrl' => \App\Http\Controllers\RegistrationController::signedLink($this->invite),
             ]);
     }
 }
